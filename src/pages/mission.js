@@ -1,4 +1,4 @@
-import { h, mm, player, calm } from '../components/dom.js';
+import { h, more, mm, player, calm } from '../components/dom.js';
 import { createBlock, rulerMax } from '../components/block.js';
 import { runScenario, at } from '../lib/scenario.js';
 import { twin } from '../lib/twin.js';
@@ -30,29 +30,24 @@ export function missionPage(root, app) {
 
   root.append(h('section', { class: 'mission' },
     h('h1', {}, 'Pump too much groundwater and the land sinks for good'),
-    h('p', { class: 'intro' }, 'This sinking is called land subsidence. This simulator is for anyone deciding how hard to pump: ' +
-      'it shows how much of the sinking would come back if the water returned, and how much never will.'),
-    h('p', { class: 'intro first' }, 'Start here: drag the black handle on the well down, then let go.'),
+    h('p', { class: 'intro' }, 'Drag the black handle on the well down, then let go. Red is ground that never comes back.'),
     block.el,
     h('div', { class: 'action' },
       h('button', { class: 'primary', id: 'mission-go', onclick: open }, 'Or play it for me'),
       ),
     readout,
     h('p', { class: 'key score', html:
-      `<b>How far to trust it:</b> in a test on ${t.config.stationCount} made-up measuring stations (a “simulated twin” of real ground), ` +
-      `the model’s typical miss was <b class="num">${t.text.phys} mm a year</b>, against <b class="num">${t.text.idw}</b> for guessing from nearby stations. ` +
-      `A one-line formula with the same inputs did as well (${t.text.lin}). Where past pumping matters, the model does better than that formula in simulation. <a href="#/proof">See both tests</a>.` }),
-    h('div', { class: 'who', html:
-      '<h2>Who this is for, and what it changes</h2>' +
-      '<p>A groundwater planner deciding how far to let water levels fall. The line to watch is the lowest level the clay has had before: ' +
-      'above it the sinking is small and comes back, below it most of it stays.</p>' +
-      `<p>It matters because lost land height does not return. The Houston-area subsidence district lists damage to homes, roads and pipes, weaker drainage and more flood risk ${cite(9)}. ` +
-      `In Baytown the Brownwood neighbourhood sank nearly ten feet and was abandoned ${cite(9)}.</p>` +
-      '<p>This is a teaching and discussion tool. It cannot tell you what will happen to a particular house.</p>' }),
-    h('aside', { class: 'context', html:
-      '<b>Context, not data from this project.</b> USGS reports more than 10 ft of subsidence near Pasadena, Texas, ' +
-      `measured over 1906–95, caused mainly by groundwater pumping ${cite(5)}. Pumping less, or putting water ` +
-      `back into the aquifer (the water-bearing layer underground), are the fixes ${cite(4)}.` }),
+      `Simulated only: typical miss <b class="num">${t.text.phys} mm a year</b>, and a one-line formula does as well (${t.text.lin}). <a href="#/proof">See the tests</a>.` }),
+    more('Who this is for, why it matters, and how far to trust it',
+      h('div', { html:
+        '<p>This sinking is called land subsidence. A groundwater planner deciding how far to let water levels fall needs one line: the lowest level the clay has had before. ' +
+        'Above it the sinking is small and comes back; below it most of it stays.</p>' +
+        `<p>The Houston-area subsidence district lists damage to homes, roads and pipes, weaker drainage and more flood risk ${cite(9)}. ` +
+        `In Baytown the Brownwood neighbourhood sank nearly ten feet and was abandoned ${cite(9)}. USGS reports more than 10 ft of subsidence near Pasadena, Texas, ` +
+        `measured over 1906–95, caused mainly by groundwater pumping ${cite(5)}. Pumping less, or putting water back underground, are the fixes ${cite(4)}.</p>` +
+        `<p>In a test on ${t.config.stationCount} made-up measuring stations (a “simulated twin” of real ground), the model’s typical miss was ${t.text.phys} mm a year, ` +
+        `against ${t.text.idw} for guessing from nearby stations. Where past pumping matters, the model does better than the one-line formula in simulation.</p>` +
+        '<p>This is a teaching and discussion tool. It cannot tell you what will happen to a particular house.</p>' })),
   ));
 
   const unsubscribe = store.subscribe(draw);

@@ -12,6 +12,8 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** Secondary material, closed until asked for. */
+export const more = (title, ...children) => h('details', { class: 'more' }, h('summary', {}, title), ...children);
 export const mm = v => `${Math.round(v + 1e-9)} mm`;
 export const metres = v => `${(Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-', '−')} m`;
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,4 +1,4 @@
-import { h, mm, slider, player, calm } from '../components/dom.js';
+import { h, more, mm, slider, player, calm } from '../components/dom.js';
 import { createBlock, rulerMax } from '../components/block.js';
 import { createChart, niceMax, thin } from '../components/chart.js';
 import { memoryRuns, at, MEMORY_YEARS, MEMORY_FINAL_START, DT } from '../lib/scenario.js';
@@ -84,23 +84,22 @@ export function memoryPage(root, app) {
 
   root.append(h('section', { class: 'memory' },
     h('h1', {}, 'Same water level today, very different ground'),
-    h('p', { class: 'intro' }, 'Clay remembers past pumping. Press Play to compare two places: one was pumped deep once before, one never was.'),
+    h('p', { class: 'intro' }, 'Press Play. A was pumped deep once before; B never was.'),
     h('div', { class: 'twins' },
       h('figure', {}, h('figcaption', {}, 'A: pumped deep, refilled, pumped again'), blocks.deep.el, notes.deep),
       h('figure', {}, h('figcaption', {}, 'B: pumped only once'), blocks.mild.el, notes.mild)),
     gap,
     h('div', { class: 'transport' }, playButton, scrub.el),
     cost,
-    h('div', { class: 'controls' }, earlier.el, final.el),
-    chart.el,
-    h('div', { class: 'real', html:
-      '<h2>Seen in real life: Houston-Galveston</h2>' +
+    more('Change the depths and see the chart over time',
+      h('div', { class: 'controls' }, earlier.el, final.el), chart.el,
+      h('p', { class: 'key' }, 'Both places use the soil settings from the “What if” page.')),
+    more('Seen in real life: Houston-Galveston', h('div', { html:
       '<p>After groundwater withdrawal was cut from 4.3 to 3.0 million cubic metres a day (1976 to 2001), water levels rose and permanent squeezing slowed, ' +
       `from as much as about 40 mm a year in the early 1980s to almost nothing by 2000 in some areas ${cite(8)}. ` +
       `Land rose back only in places. About 90% of the compaction is permanent (Gabrysch and Bonnett 1975, as reported in ${cite(8)}).</p>` +
       `<p>The same study found slow creep of up to 8.49 mm a year that carried on, which this simulator does not model ${cite(8)}. ` +
-      'These are published measurements, not inputs or checks for the pictures above.</p>' }),
-    h('p', { class: 'key' }, 'Both places use the soil settings from the “What if” page.'),
+      'These are published measurements, not inputs or checks for the pictures above.</p>' })),
   ));
 
   const unsubscribe = store.subscribe(update);

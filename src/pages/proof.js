@@ -1,4 +1,4 @@
-import { h } from '../components/dom.js';
+import { h, more } from '../components/dom.js';
 import { twin, memoryTest } from '../lib/twin.js';
 import { cite } from '../lib/refs.js';
 
@@ -132,18 +132,19 @@ export function proofPage(root, app) {
       figure('Typical miss in each of 20 runs, by method', runChart(past)) +
       `<p>The model with memory typically missed by <b>${mm('memory')} mm a year</b>; with memory switched off, ${mm('noMemory')}. ` +
       `Against a simple formula that was also told the old low (${mm('oldLowFormula')}) it won ${past.methods.oldLowFormula.memoryWins} of ${past.seeds} runs, so that race is closer.</p>` +
-      '<p><b>Read with care:</b> the true values come from the model’s own equations. This shows what memory adds in principle, not accuracy on real ground.</p>' +
-      `<p>Two more limits. Guessing the average of the fitting places scores ${mm('average')}, better than the nearby-station guess, so that row is a weak yardstick. ` +
-      'And the model assumes a 2-year drainage delay: when the true delay is about 8 years the simple formula beats it, and at about 16 years switching memory off does better too.</p>' }),
+      '<p><b>Simulated:</b> the true values come from the model’s own equations, so this is not accuracy on real ground. ' +
+      'It also loses its edge if clay drains much more slowly than assumed.</p>' }),
+    more('More limits of this test', h('div', { class: 'bars', html:
+      `<p>Guessing the average of the fitting places scores ${mm('average')}, better than the nearby-station guess, so that row is a weak yardstick. ` +
+      'And the model assumes a 2-year drainage delay: when the true delay is about 8 years the simple formula beats it, and at about 16 years switching memory off does better too.</p>' })),
     h('h2', { class: 'second' }, 'First test: steady pumping, where the past does not matter'),
-    h('p', { class: 'intro' }, `${t.config.stationCount} made-up stations: the model learned from ${t.calibrationCount} and was scored on ${t.holdoutCount} it had not seen. ` +
-      `They sink ${Math.min(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} to ${Math.max(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} mm a year. ` +
-      'Here the model beats guessing from neighbours and only ties a one-line formula.'),
+    h('p', { class: 'intro' }, `${t.holdoutCount} hidden made-up stations. The model beats guessing from neighbours and only ties a one-line formula.`),
     h('div', { class: 'bars', html:
       '<ul class="legend center">' + key('ink', `This model, typical miss ${t.text.phys}`) + key('ring', `One-line formula, ${t.text.lin}`) +
       key('tan', `Neighbour guess ${cite(7)}, ${t.text.idw}`) + '</ul>' +
       figure('Miss at each of the 12 hidden stations, by method', stationChart(t.rows)) +
       `<p>Each row is one hidden station; closer to zero is better. Overall the model misses by <b>${t.lowerPct}% less</b> than the neighbour guess (the measure is RMSE).</p>` }),
+    more('Station map, every error, and how the test was run',
     h('div', { class: 'field-row' }, h('div', { class: 'field' }, svg,
       h('p', { class: 'key' }, 'A made-up map. The model learned from the circles and was tested on the squares. Pick a square.')), detail),
     h('div', { class: 'table', html:
@@ -158,12 +159,13 @@ export function proofPage(root, app) {
       'That is wide, so this proves little.</p>' }),
     h('div', { class: 'protocol', html:
       '<details><summary>How the test was run</summary><ul>' +
+      `<li>${t.config.stationCount} made-up stations; the model learned from ${t.calibrationCount}. They sink ${Math.min(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} to ${Math.max(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} mm a year.</li>` +
       `<li>Seed <span class="num">${t.config.seed}</span>, seeded Fisher–Yates split, so every browser gets the same stations.</li>` +
       `<li>Simulated observation noise ${t.config.noiseSigmaMmPerYr} mm/yr. Rate is measured over the final ${t.config.rateWindowYears} years of a ${t.config.years}-year steady drawdown.</li>` +
       `<li>One scale factor fitted on the calibration stations only: ${t.fittedScale.toFixed(2)} (the truth is near 1.00). Calibration RMSE ${t.calibrationRmseMmPerYr.toFixed(2)} mm/yr.</li>` +
       '<li>Interpolation: inverse distance, power 2, calibration stations only.</li>' +
       '<li>Reproduce with <code>npm run validate</code>.</li>' +
-      '<li>The stations and their “observed” rates come from the same equations as the model, so this cannot show accuracy on real ground.</li></ul></details>' }),
+      '<li>The stations and their “observed” rates come from the same equations as the model, so this cannot show accuracy on real ground.</li></ul></details>' })),
   ));
   choose(chosen);
 

@@ -1,4 +1,4 @@
-import { h, mm, slider } from '../components/dom.js';
+import { h, more, mm, slider } from '../components/dom.js';
 import { createBlock, rulerMax } from '../components/block.js';
 import { createChart, niceMax, thin } from '../components/chart.js';
 import { runScenario, runEnsemble, at, refusalReason, defaultParams, RANGES, DT, ENSEMBLE } from '../lib/scenario.js';
@@ -77,7 +77,7 @@ export function uncertaintyPage(root, app) {
 
   root.append(h('section', { class: 'uncertainty' },
     h('h1', {}, 'Nobody knows the soil exactly, so we try 200 guesses'),
-    h('p', { class: 'intro' }, 'Move a slider to change the soil. The faded layers show the low and high ends of where the land could end up.'),
+    h('p', { class: 'intro' }, 'Move a slider to change the soil. Faded layers show the low and high ends.'),
     block.el,
     summary,
     h('div', { class: 'controls' }, Object.values(fields).map(f => f.el)),
@@ -88,13 +88,12 @@ export function uncertaintyPage(root, app) {
         for (const [key, f] of Object.entries(fields)) f.set(draft[key]);
         apply();
       } }, 'Restore default soil')),
-    chart.el,
-    h('div', { class: 'honesty', html:
-      '<h2>What this band is, and is not</h2>' +
+    h('p', { class: 'key' }, 'The range covers soil guesses only, not whether the model is right.'),
+    more('Chart over time, and what this range is not', chart.el, h('div', { class: 'honesty', html:
       '<p>It covers only <b>not knowing the soil</b>: how easily it squeezes, how thick it is and how slowly it drains are redrawn 200 times. It says nothing about whether the model itself is right, ' +
       'and this band has not been scored against held-out data.</p>' +
       `<p>In the made-up station test, a separate “likely range” (80% interval) contained the true value at <b class="num">${t.covered} of ${t.holdoutCount}</b> ` +
-      `hidden stations, but it was typically <b class="num">${t.text.width} mm a year</b> wide. That is so wide that always being inside it proves little.</p>` }),
+      `hidden stations, but it was typically <b class="num">${t.text.width} mm a year</b> wide. That is so wide that always being inside it proves little.</p>` })),
   ));
 
   // Recompute at most once per frame while a slider is moving.

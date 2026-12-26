@@ -1,4 +1,4 @@
-import { h, mm, metres, slider, player, calm } from '../components/dom.js';
+import { h, more, mm, metres, slider, player, calm } from '../components/dom.js';
 import { createBlock, rulerMax } from '../components/block.js';
 import { createChart, niceMax, thin } from '../components/chart.js';
 import { runScenario, at, permanentFraction, RANGES, DT } from '../lib/scenario.js';
@@ -114,11 +114,7 @@ export function labPage(root, app, options = {}) {
     const c = run.crossing;
     if (c) {
       if (year + 1e-9 < c.year) return `<p>Clay “remembers” the lowest water it has had, here ${sc.priorLowM} m down. It passes that point in year <b class="num">${c.year.toFixed(1)}</b>.</p>`;
-      const a = c.fromM - c.lineM, b = c.lineM - c.toM, total = a + b;
-      return `<h2>The moment it passed the old low: year <span class="num">${c.year.toFixed(1)}</span></h2>` +
-        `<div class="splitbar" aria-hidden="true"><span class="el" style="flex:${a / total}"></span><span class="in" style="flex:${b / total}"></span></div>` +
-        `<p><b class="num">${a.toFixed(3)} m</b> of water drop before the line: <b class="num">${c.elasticMm.toFixed(2)} mm</b> of springy (elastic) sinking. ` +
-        `<b class="num">${b.toFixed(3)} m</b> after it: <b class="num scar">${c.inelasticMm.toFixed(2)} mm</b> of inelastic sinking. ${rule}</p>`;
+      return `<h2>It passed the old low in year <span class="num">${c.year.toFixed(1)}</span></h2><p>${rule}</p>`;
     }
     if (sc.priorLowM === 0) return `<p>This clay had never been pumped, so it is past the line from the first month. ${rule}</p>`;
     return `<p>In this scenario the pressure in the clay never falls below its old low of ${sc.priorLowM} m, so nothing is permanent. Pump harder or longer to cross it.</p>`;
@@ -177,17 +173,17 @@ export function labPage(root, app, options = {}) {
 
   root.append(h('section', { class: 'lab' },
     h('h1', {}, 'Pump the water down, then let it come back'),
-    h('p', { class: 'intro' }, 'Press Play or move the sliders. Rust red is sinking that never comes back: more red means more ground lost for good.'),
+    h('p', { class: 'intro' }, 'Press Play. Rust red is sinking that never comes back.'),
     block.el,
     status,
     h('div', { class: 'transport' }, playButton, releaseButton, restartButton, scrub.el),
     numbers,
     split,
-    h('div', { class: 'controls' }, Object.values(fields).map(f => f.el)),
-    h('details', {}, h('summary', {}, 'Show the model’s internal values'), memory),
-    h('div', { class: 'proof-row' }, headChart.el, sinkChart.el),
+    more('Change the scenario', h('div', { class: 'controls' }, Object.values(fields).map(f => f.el))),
+    more('Charts, internal values and what “permanent” means',
+    h('div', { class: 'proof-row' }, headChart.el, sinkChart.el), memory,
     h('p', { class: 'key', html: `Based on a simplified form of the USGS MODFLOW subsidence package ${cite(1)}. “Permanent” is what would remain after a full refill; ` +
-      'the running totals count all squeeze below the old low as permanent, although a tenth of it still rebounds at default settings.' }),
+      'the running totals count all squeeze below the old low as permanent, although a tenth of it still rebounds at default settings.' })),
   ));
 
   const unsubscribe = store.subscribe(() => {

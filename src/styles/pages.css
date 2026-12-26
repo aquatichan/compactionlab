@@ -82,3 +82,8 @@ h2.second { text-align: center; margin-top: 3rem; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Secondary material stays one click away. */
+.more { max-width: 46rem; margin: 1.5rem auto; }
+.more[open] > summary { margin-bottom: .75rem; }
+main h2 { text-align: center; }

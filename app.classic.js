@@ -886,6 +886,8 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** Secondary material, closed until asked for. */
+const more = (title, ...children) => h('details', { class: 'more' }, h('summary', {}, title), ...children);
 const mm = v => `${Math.round(v + 1e-9)} mm`;
 const metres = v => `${(Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-', '−')} m`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -942,7 +944,7 @@ function player(tick) {
     get speed() { return speed; },
   };
 }
-return { h, mm, metres, calm, slider, responsive, player };
+return { h, more, mm, metres, calm, slider, responsive, player };
 })();
 
 // ---- src/components/mark.js
@@ -1392,7 +1394,7 @@ return { createTour };
 
 // ---- src/pages/mission.js
 modules['src/pages/mission.js'] = (() => {
-const { h, mm, player, calm } = modules['src/components/dom.js'];
+const { h, more, mm, player, calm } = modules['src/components/dom.js'];
 const { createBlock, rulerMax } = modules['src/components/block.js'];
 const { runScenario, at } = modules['src/lib/scenario.js'];
 const { twin } = modules['src/lib/twin.js'];
@@ -1424,29 +1426,24 @@ function missionPage(root, app) {
 
   root.append(h('section', { class: 'mission' },
     h('h1', {}, 'Pump too much groundwater and the land sinks for good'),
-    h('p', { class: 'intro' }, 'This sinking is called land subsidence. This simulator is for anyone deciding how hard to pump: ' +
-      'it shows how much of the sinking would come back if the water returned, and how much never will.'),
-    h('p', { class: 'intro first' }, 'Start here: drag the black handle on the well down, then let go.'),
+    h('p', { class: 'intro' }, 'Drag the black handle on the well down, then let go. Red is ground that never comes back.'),
     block.el,
     h('div', { class: 'action' },
       h('button', { class: 'primary', id: 'mission-go', onclick: open }, 'Or play it for me'),
       ),
     readout,
     h('p', { class: 'key score', html:
-      `<b>How far to trust it:</b> in a test on ${t.config.stationCount} made-up measuring stations (a “simulated twin” of real ground), ` +
-      `the model’s typical miss was <b class="num">${t.text.phys} mm a year</b>, against <b class="num">${t.text.idw}</b> for guessing from nearby stations. ` +
-      `A one-line formula with the same inputs did as well (${t.text.lin}). Where past pumping matters, the model does better than that formula in simulation. <a href="#/proof">See both tests</a>.` }),
-    h('div', { class: 'who', html:
-      '<h2>Who this is for, and what it changes</h2>' +
-      '<p>A groundwater planner deciding how far to let water levels fall. The line to watch is the lowest level the clay has had before: ' +
-      'above it the sinking is small and comes back, below it most of it stays.</p>' +
-      `<p>It matters because lost land height does not return. The Houston-area subsidence district lists damage to homes, roads and pipes, weaker drainage and more flood risk ${cite(9)}. ` +
-      `In Baytown the Brownwood neighbourhood sank nearly ten feet and was abandoned ${cite(9)}.</p>` +
-      '<p>This is a teaching and discussion tool. It cannot tell you what will happen to a particular house.</p>' }),
-    h('aside', { class: 'context', html:
-      '<b>Context, not data from this project.</b> USGS reports more than 10 ft of subsidence near Pasadena, Texas, ' +
-      `measured over 1906–95, caused mainly by groundwater pumping ${cite(5)}. Pumping less, or putting water ` +
-      `back into the aquifer (the water-bearing layer underground), are the fixes ${cite(4)}.` }),
+      `Simulated only: typical miss <b class="num">${t.text.phys} mm a year</b>, and a one-line formula does as well (${t.text.lin}). <a href="#/proof">See the tests</a>.` }),
+    more('Who this is for, why it matters, and how far to trust it',
+      h('div', { html:
+        '<p>This sinking is called land subsidence. A groundwater planner deciding how far to let water levels fall needs one line: the lowest level the clay has had before. ' +
+        'Above it the sinking is small and comes back; below it most of it stays.</p>' +
+        `<p>The Houston-area subsidence district lists damage to homes, roads and pipes, weaker drainage and more flood risk ${cite(9)}. ` +
+        `In Baytown the Brownwood neighbourhood sank nearly ten feet and was abandoned ${cite(9)}. USGS reports more than 10 ft of subsidence near Pasadena, Texas, ` +
+        `measured over 1906–95, caused mainly by groundwater pumping ${cite(5)}. Pumping less, or putting water back underground, are the fixes ${cite(4)}.</p>` +
+        `<p>In a test on ${t.config.stationCount} made-up measuring stations (a “simulated twin” of real ground), the model’s typical miss was ${t.text.phys} mm a year, ` +
+        `against ${t.text.idw} for guessing from nearby stations. Where past pumping matters, the model does better than the one-line formula in simulation.</p>` +
+        '<p>This is a teaching and discussion tool. It cannot tell you what will happen to a particular house.</p>' })),
   ));
 
   const unsubscribe = store.subscribe(draw);
@@ -1476,7 +1473,7 @@ return { missionPage };
 
 // ---- src/pages/lab.js
 modules['src/pages/lab.js'] = (() => {
-const { h, mm, metres, slider, player, calm } = modules['src/components/dom.js'];
+const { h, more, mm, metres, slider, player, calm } = modules['src/components/dom.js'];
 const { createBlock, rulerMax } = modules['src/components/block.js'];
 const { createChart, niceMax, thin } = modules['src/components/chart.js'];
 const { runScenario, at, permanentFraction, RANGES, DT } = modules['src/lib/scenario.js'];
@@ -1592,11 +1589,7 @@ function labPage(root, app, options = {}) {
     const c = run.crossing;
     if (c) {
       if (year + 1e-9 < c.year) return `<p>Clay “remembers” the lowest water it has had, here ${sc.priorLowM} m down. It passes that point in year <b class="num">${c.year.toFixed(1)}</b>.</p>`;
-      const a = c.fromM - c.lineM, b = c.lineM - c.toM, total = a + b;
-      return `<h2>The moment it passed the old low: year <span class="num">${c.year.toFixed(1)}</span></h2>` +
-        `<div class="splitbar" aria-hidden="true"><span class="el" style="flex:${a / total}"></span><span class="in" style="flex:${b / total}"></span></div>` +
-        `<p><b class="num">${a.toFixed(3)} m</b> of water drop before the line: <b class="num">${c.elasticMm.toFixed(2)} mm</b> of springy (elastic) sinking. ` +
-        `<b class="num">${b.toFixed(3)} m</b> after it: <b class="num scar">${c.inelasticMm.toFixed(2)} mm</b> of inelastic sinking. ${rule}</p>`;
+      return `<h2>It passed the old low in year <span class="num">${c.year.toFixed(1)}</span></h2><p>${rule}</p>`;
     }
     if (sc.priorLowM === 0) return `<p>This clay had never been pumped, so it is past the line from the first month. ${rule}</p>`;
     return `<p>In this scenario the pressure in the clay never falls below its old low of ${sc.priorLowM} m, so nothing is permanent. Pump harder or longer to cross it.</p>`;
@@ -1655,17 +1648,17 @@ function labPage(root, app, options = {}) {
 
   root.append(h('section', { class: 'lab' },
     h('h1', {}, 'Pump the water down, then let it come back'),
-    h('p', { class: 'intro' }, 'Press Play or move the sliders. Rust red is sinking that never comes back: more red means more ground lost for good.'),
+    h('p', { class: 'intro' }, 'Press Play. Rust red is sinking that never comes back.'),
     block.el,
     status,
     h('div', { class: 'transport' }, playButton, releaseButton, restartButton, scrub.el),
     numbers,
     split,
-    h('div', { class: 'controls' }, Object.values(fields).map(f => f.el)),
-    h('details', {}, h('summary', {}, 'Show the model’s internal values'), memory),
-    h('div', { class: 'proof-row' }, headChart.el, sinkChart.el),
+    more('Change the scenario', h('div', { class: 'controls' }, Object.values(fields).map(f => f.el))),
+    more('Charts, internal values and what “permanent” means',
+    h('div', { class: 'proof-row' }, headChart.el, sinkChart.el), memory,
     h('p', { class: 'key', html: `Based on a simplified form of the USGS MODFLOW subsidence package ${cite(1)}. “Permanent” is what would remain after a full refill; ` +
-      'the running totals count all squeeze below the old low as permanent, although a tenth of it still rebounds at default settings.' }),
+      'the running totals count all squeeze below the old low as permanent, although a tenth of it still rebounds at default settings.' })),
   ));
 
   const unsubscribe = store.subscribe(() => {
@@ -1708,7 +1701,7 @@ return { labPage };
 
 // ---- src/pages/memory.js
 modules['src/pages/memory.js'] = (() => {
-const { h, mm, slider, player, calm } = modules['src/components/dom.js'];
+const { h, more, mm, slider, player, calm } = modules['src/components/dom.js'];
 const { createBlock, rulerMax } = modules['src/components/block.js'];
 const { createChart, niceMax, thin } = modules['src/components/chart.js'];
 const { memoryRuns, at, MEMORY_YEARS, MEMORY_FINAL_START, DT } = modules['src/lib/scenario.js'];
@@ -1794,23 +1787,22 @@ function memoryPage(root, app) {
 
   root.append(h('section', { class: 'memory' },
     h('h1', {}, 'Same water level today, very different ground'),
-    h('p', { class: 'intro' }, 'Clay remembers past pumping. Press Play to compare two places: one was pumped deep once before, one never was.'),
+    h('p', { class: 'intro' }, 'Press Play. A was pumped deep once before; B never was.'),
     h('div', { class: 'twins' },
       h('figure', {}, h('figcaption', {}, 'A: pumped deep, refilled, pumped again'), blocks.deep.el, notes.deep),
       h('figure', {}, h('figcaption', {}, 'B: pumped only once'), blocks.mild.el, notes.mild)),
     gap,
     h('div', { class: 'transport' }, playButton, scrub.el),
     cost,
-    h('div', { class: 'controls' }, earlier.el, final.el),
-    chart.el,
-    h('div', { class: 'real', html:
-      '<h2>Seen in real life: Houston-Galveston</h2>' +
+    more('Change the depths and see the chart over time',
+      h('div', { class: 'controls' }, earlier.el, final.el), chart.el,
+      h('p', { class: 'key' }, 'Both places use the soil settings from the “What if” page.')),
+    more('Seen in real life: Houston-Galveston', h('div', { html:
       '<p>After groundwater withdrawal was cut from 4.3 to 3.0 million cubic metres a day (1976 to 2001), water levels rose and permanent squeezing slowed, ' +
       `from as much as about 40 mm a year in the early 1980s to almost nothing by 2000 in some areas ${cite(8)}. ` +
       `Land rose back only in places. About 90% of the compaction is permanent (Gabrysch and Bonnett 1975, as reported in ${cite(8)}).</p>` +
       `<p>The same study found slow creep of up to 8.49 mm a year that carried on, which this simulator does not model ${cite(8)}. ` +
-      'These are published measurements, not inputs or checks for the pictures above.</p>' }),
-    h('p', { class: 'key' }, 'Both places use the soil settings from the “What if” page.'),
+      'These are published measurements, not inputs or checks for the pictures above.</p>' })),
   ));
 
   const unsubscribe = store.subscribe(update);
@@ -1836,7 +1828,7 @@ return { memoryPage };
 
 // ---- src/pages/uncertainty.js
 modules['src/pages/uncertainty.js'] = (() => {
-const { h, mm, slider } = modules['src/components/dom.js'];
+const { h, more, mm, slider } = modules['src/components/dom.js'];
 const { createBlock, rulerMax } = modules['src/components/block.js'];
 const { createChart, niceMax, thin } = modules['src/components/chart.js'];
 const { runScenario, runEnsemble, at, refusalReason, defaultParams, RANGES, DT, ENSEMBLE } = modules['src/lib/scenario.js'];
@@ -1915,7 +1907,7 @@ function uncertaintyPage(root, app) {
 
   root.append(h('section', { class: 'uncertainty' },
     h('h1', {}, 'Nobody knows the soil exactly, so we try 200 guesses'),
-    h('p', { class: 'intro' }, 'Move a slider to change the soil. The faded layers show the low and high ends of where the land could end up.'),
+    h('p', { class: 'intro' }, 'Move a slider to change the soil. Faded layers show the low and high ends.'),
     block.el,
     summary,
     h('div', { class: 'controls' }, Object.values(fields).map(f => f.el)),
@@ -1926,13 +1918,12 @@ function uncertaintyPage(root, app) {
         for (const [key, f] of Object.entries(fields)) f.set(draft[key]);
         apply();
       } }, 'Restore default soil')),
-    chart.el,
-    h('div', { class: 'honesty', html:
-      '<h2>What this band is, and is not</h2>' +
+    h('p', { class: 'key' }, 'The range covers soil guesses only, not whether the model is right.'),
+    more('Chart over time, and what this range is not', chart.el, h('div', { class: 'honesty', html:
       '<p>It covers only <b>not knowing the soil</b>: how easily it squeezes, how thick it is and how slowly it drains are redrawn 200 times. It says nothing about whether the model itself is right, ' +
       'and this band has not been scored against held-out data.</p>' +
       `<p>In the made-up station test, a separate “likely range” (80% interval) contained the true value at <b class="num">${t.covered} of ${t.holdoutCount}</b> ` +
-      `hidden stations, but it was typically <b class="num">${t.text.width} mm a year</b> wide. That is so wide that always being inside it proves little.</p>` }),
+      `hidden stations, but it was typically <b class="num">${t.text.width} mm a year</b> wide. That is so wide that always being inside it proves little.</p>` })),
   ));
 
   // Recompute at most once per frame while a slider is moving.
@@ -1956,7 +1947,7 @@ return { uncertaintyPage };
 
 // ---- src/pages/proof.js
 modules['src/pages/proof.js'] = (() => {
-const { h } = modules['src/components/dom.js'];
+const { h, more } = modules['src/components/dom.js'];
 const { twin, memoryTest } = modules['src/lib/twin.js'];
 const { cite } = modules['src/lib/refs.js'];
 
@@ -2090,18 +2081,19 @@ function proofPage(root, app) {
       figure('Typical miss in each of 20 runs, by method', runChart(past)) +
       `<p>The model with memory typically missed by <b>${mm('memory')} mm a year</b>; with memory switched off, ${mm('noMemory')}. ` +
       `Against a simple formula that was also told the old low (${mm('oldLowFormula')}) it won ${past.methods.oldLowFormula.memoryWins} of ${past.seeds} runs, so that race is closer.</p>` +
-      '<p><b>Read with care:</b> the true values come from the model’s own equations. This shows what memory adds in principle, not accuracy on real ground.</p>' +
-      `<p>Two more limits. Guessing the average of the fitting places scores ${mm('average')}, better than the nearby-station guess, so that row is a weak yardstick. ` +
-      'And the model assumes a 2-year drainage delay: when the true delay is about 8 years the simple formula beats it, and at about 16 years switching memory off does better too.</p>' }),
+      '<p><b>Simulated:</b> the true values come from the model’s own equations, so this is not accuracy on real ground. ' +
+      'It also loses its edge if clay drains much more slowly than assumed.</p>' }),
+    more('More limits of this test', h('div', { class: 'bars', html:
+      `<p>Guessing the average of the fitting places scores ${mm('average')}, better than the nearby-station guess, so that row is a weak yardstick. ` +
+      'And the model assumes a 2-year drainage delay: when the true delay is about 8 years the simple formula beats it, and at about 16 years switching memory off does better too.</p>' })),
     h('h2', { class: 'second' }, 'First test: steady pumping, where the past does not matter'),
-    h('p', { class: 'intro' }, `${t.config.stationCount} made-up stations: the model learned from ${t.calibrationCount} and was scored on ${t.holdoutCount} it had not seen. ` +
-      `They sink ${Math.min(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} to ${Math.max(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} mm a year. ` +
-      'Here the model beats guessing from neighbours and only ties a one-line formula.'),
+    h('p', { class: 'intro' }, `${t.holdoutCount} hidden made-up stations. The model beats guessing from neighbours and only ties a one-line formula.`),
     h('div', { class: 'bars', html:
       '<ul class="legend center">' + key('ink', `This model, typical miss ${t.text.phys}`) + key('ring', `One-line formula, ${t.text.lin}`) +
       key('tan', `Neighbour guess ${cite(7)}, ${t.text.idw}`) + '</ul>' +
       figure('Miss at each of the 12 hidden stations, by method', stationChart(t.rows)) +
       `<p>Each row is one hidden station; closer to zero is better. Overall the model misses by <b>${t.lowerPct}% less</b> than the neighbour guess (the measure is RMSE).</p>` }),
+    more('Station map, every error, and how the test was run',
     h('div', { class: 'field-row' }, h('div', { class: 'field' }, svg,
       h('p', { class: 'key' }, 'A made-up map. The model learned from the circles and was tested on the squares. Pick a square.')), detail),
     h('div', { class: 'table', html:
@@ -2116,12 +2108,13 @@ function proofPage(root, app) {
       'That is wide, so this proves little.</p>' }),
     h('div', { class: 'protocol', html:
       '<details><summary>How the test was run</summary><ul>' +
+      `<li>${t.config.stationCount} made-up stations; the model learned from ${t.calibrationCount}. They sink ${Math.min(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} to ${Math.max(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} mm a year.</li>` +
       `<li>Seed <span class="num">${t.config.seed}</span>, seeded Fisher–Yates split, so every browser gets the same stations.</li>` +
       `<li>Simulated observation noise ${t.config.noiseSigmaMmPerYr} mm/yr. Rate is measured over the final ${t.config.rateWindowYears} years of a ${t.config.years}-year steady drawdown.</li>` +
       `<li>One scale factor fitted on the calibration stations only: ${t.fittedScale.toFixed(2)} (the truth is near 1.00). Calibration RMSE ${t.calibrationRmseMmPerYr.toFixed(2)} mm/yr.</li>` +
       '<li>Interpolation: inverse distance, power 2, calibration stations only.</li>' +
       '<li>Reproduce with <code>npm run validate</code>.</li>' +
-      '<li>The stations and their “observed” rates come from the same equations as the model, so this cannot show accuracy on real ground.</li></ul></details>' }),
+      '<li>The stations and their “observed” rates come from the same equations as the model, so this cannot show accuracy on real ground.</li></ul></details>' })),
   ));
   choose(chosen);
 
@@ -2140,7 +2133,7 @@ return { proofPage };
 
 // ---- src/pages/method.js
 modules['src/pages/method.js'] = (() => {
-const { h } = modules['src/components/dom.js'];
+const { h, more } = modules['src/components/dom.js'];
 const { loadCycle } = modules['src/lib/scenario.js'];
 const { REFS, LIMITS, cite } = modules['src/lib/refs.js'];
 
@@ -2175,20 +2168,20 @@ function methodPage(root, app, options = {}) {
 
   root.append(h('section', { class: 'method' },
     h('h1', {}, 'How it works, and what it cannot do'),
-    h('p', { class: 'intro' }, 'Water drains out of buried clay and the clay squeezes. Squeeze it harder than ever before and it stays squeezed. The equations below say the same thing.'),
+    h('p', { class: 'intro' }, 'Water drains out of buried clay and the clay squeezes. Squeeze it harder than ever before and it stays squeezed.'),
     h('div', { class: 'action' }, h('button', { class: 'primary', id: 'ask', onclick: ask }, 'Forecast real Houston subsidence')),
     refusal,
-    h('h2', {}, 'The model'),
-    h('div', { class: 'model' },
+    h('h2', {}, 'What was left out'),
+    h('ul', {}, LIMITS.map(l => h('li', {}, l))),
+    more('The equations', h('div', { class: 'model' },
       h('div', { class: 'equations', html:
         '<p class="eq">dh<sub>i</sub>/dt = (h − h<sub>i</sub>) / τ</p><p>Pressure inside the clay catches up with the aquifer slowly. Updated exactly each step.</p>' +
         '<p class="eq water">h<sub>i</sub> ≥ h<sub>pc</sub>: dS = −S<sub>se</sub> b dh<sub>i</sub></p><p>Above the old low: elastic, recoverable.</p>' +
         '<p class="eq scar">h<sub>i</sub> &lt; h<sub>pc</sub>: dS = −S<sub>sv</sub> b dh<sub>i</sub></p><p>Below it: inelastic, permanent, and h<sub>pc</sub> moves down with it. A step that crosses is split at the line.</p>' +
         '<p>Defaults: b = 100 m, S<sub>se</sub> = 2×10⁻⁵ /m, S<sub>sv</sub> = 2×10⁻⁴ /m, τ = 2 yr. So 1 m of first-time drawdown is 20 mm.</p>' +
         `<p>A reduced-order implementation of the MODFLOW SUB formulation (USGS OFR 2003-233) ${cite(1)}, with the split at the previous minimum head ${cite(2)}. The single-τ delay is our own simplification.</p>` }),
-      h('figure', {}, diagram, h('figcaption', {}, 'Down 10 m, back up 7, then down to 15. Computed by the same function as every picture here.'))),
-    h('h2', {}, 'Where the soil numbers come from'),
-    h('div', { html:
+      h('figure', {}, diagram, h('figcaption', {}, 'Down 10 m, back up 7, then down to 15. Computed by the same function as every picture here.')))),
+    more('Where the soil numbers come from', h('div', { html:
       '<table><thead><tr><th scope="col">Setting</th><th scope="col">Value used</th><th scope="col">Basis</th></tr></thead><tbody>' +
       `<tr><th scope="row">Permanent vs springy squeeze</th><td>10 times</td><td>Assumed. Well below the 100 to 1,000 times reported for Houston storage ${cite(8)}</td></tr>` +
       '<tr><th scope="row">Springy storage</th><td>2×10⁻⁵ /m</td><td>Assumed</td></tr>' +
@@ -2196,23 +2189,23 @@ function methodPage(root, app, options = {}) {
       '<tr><th scope="row">Clay thickness</th><td>100 m</td><td>Assumed</td></tr>' +
       '<tr><th scope="row">Drainage delay</th><td>2 years</td><td>Assumed. Real delays can run to decades ' + cite(8) + '</td></tr>' +
       '</tbody></table>' +
-      '<p>A larger ratio would make crossing the old low matter even more.</p>' }),
-    h('h2', {}, 'What was left out'),
-    h('ul', {}, LIMITS.map(l => h('li', {}, l))),
+      '<p>A larger ratio would make crossing the old low matter even more.</p>' })),
+    more('Context, next steps and other tools',
     h('p', { html: `The USGS Houston record warns against extrapolating a compaction rate from one extensometer to a neighbouring area ${cite(6)}. ` +
       `Groundwater extraction drives subsidence by compacting aquifer systems ${cite(4)}.` }),
     h('p', { html: `Next step, not in this build: couple the scenario layer to a CSUB-class model ${cite(3)}, and run the held-out test on real rates.` }),
-    h('p', { html: 'Other tools: the Texas <a href="https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-app">SUBSIDE app</a> shows satellite-measured ground movement and a screening risk score. This is not a replacement; it is for seeing why past pumping matters.' }),
+    h('p', { html: 'Other tools: the Texas <a href="https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-app">SUBSIDE app</a> shows satellite-measured ground movement and a screening risk score. This is not a replacement; it is for seeing why past pumping matters.' })),
     h('h2', {}, 'Who and what built it'),
     h('p', {}, 'AI disclosure: the first version of the model, tests and text was built with Muse. GPT gave concept input on the earth-block picture. ' +
       'Claude Code built this interface, the scenario layer, the added tests and documentation. The method lineage is the author’s earlier TerraGauge Houston subsidence project; this code is new for the event.'),
-    h('h2', { id: 'refs' }, 'References'),
+    more('References',
     h('ol', { class: 'refs' }, REFS.map(r => h('li', { id: `ref-${r.n}`, tabindex: '-1' },
-      `${r.text} `, r.urls.flatMap(u => [h('a', { href: u, rel: 'noreferrer' }, u), ' '])))),
+      `${r.text} `, r.urls.flatMap(u => [h('a', { href: u, rel: 'noreferrer' }, u), ' ']))))),
   ));
 
   if (options.ref) requestAnimationFrame(() => {
     const target = root.querySelector(`#ref-${options.ref}`);
+    if (target) target.closest('details').open = true;
     target?.scrollIntoView({ block: 'center' });
     target?.focus({ preventScroll: true });
   });
