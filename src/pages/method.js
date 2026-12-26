@@ -20,9 +20,9 @@ function cycleSvg() {
 export function methodPage(root, app, options = {}) {
   const refusal = h('div', { class: 'refusal', role: 'alert', hidden: true, html:
     '<h2>No. This app will not forecast real Houston.</h2>' +
-    '<p>It holds no real station data and has never been scored on any. The simulated stations are not places.</p>' +
+    '<p>It holds no real station data and has not shown accuracy on real ground. The simulated stations are not places.</p>' +
     `<p>The Houston figures here are cited history ${cite(5)}${cite(6)}, not inputs to the model.</p>` +
-    '<p>What it would take: the same calibrate-then-hold-out test on real extensometer or GNSS rates, with the error published whichever way it falls.</p>' });
+    '<p>What it would take: passing a calibrate-then-hold-out test on real extensometer or GNSS records.</p>' });
   const ask = () => { refusal.hidden = false; refusal.scrollIntoView({ block: 'nearest' }); };
 
   const diagram = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
