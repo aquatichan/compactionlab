@@ -51,7 +51,7 @@ export function exportPage(root, app) {
         table(`Results at year ${r.year}, mm`, [
           ['Total sinking', r.total_mm], ['Would come back', r.would_rebound_mm], ['Permanent', r.permanent_mm],
           ['Share that is permanent (0 to 1)', r.permanent_fraction], ['Running total, springy (negative is rebound)', r.model_ledger_elastic_mm],
-          ['Running total, permanent', r.model_ledger_inelastic_mm],
+          ['Running total, squeeze below the old low', r.model_ledger_inelastic_mm],
           ['Total: low / middle / high guess', `${u.total_mm.p10} / ${u.total_mm.p50} / ${u.total_mm.p90}`],
           ['Permanent: low / middle / high guess', `${u.permanent_mm.p10} / ${u.permanent_mm.p50} / ${u.permanent_mm.p90}`],
         ]) +

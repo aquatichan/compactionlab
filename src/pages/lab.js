@@ -118,7 +118,7 @@ export function labPage(root, app, options = {}) {
       return `<h2>The moment it passed the old low: year <span class="num">${c.year.toFixed(1)}</span></h2>` +
         `<div class="splitbar" aria-hidden="true"><span class="el" style="flex:${a / total}"></span><span class="in" style="flex:${b / total}"></span></div>` +
         `<p><b class="num">${a.toFixed(3)} m</b> of water drop before the line: <b class="num">${c.elasticMm.toFixed(2)} mm</b> of springy (elastic) sinking. ` +
-        `<b class="num">${b.toFixed(3)} m</b> after it: <b class="num scar">${c.inelasticMm.toFixed(2)} mm</b> of permanent (inelastic) sinking. ${rule}</p>`;
+        `<b class="num">${b.toFixed(3)} m</b> after it: <b class="num scar">${c.inelasticMm.toFixed(2)} mm</b> of inelastic sinking. ${rule}</p>`;
     }
     if (sc.priorLowM === 0) return `<p>This clay had never been pumped, so it is past the line from the first month. ${rule}</p>`;
     return `<p>In this scenario the pressure in the clay never falls below its old low of ${sc.priorLowM} m, so nothing is permanent. Pump harder or longer to cross it.</p>`;
@@ -137,7 +137,7 @@ export function labPage(root, app, options = {}) {
       `${snap.permanentMm >= 1 ? ` (${Math.round(permanentFraction(snap) * 100)}%)` : ''}</p>`;
     memory.innerHTML = `Water level (h): ${metres(snap.headM)}. Water pressure inside the clay (h<sub>i</sub>): ${metres(snap.interbedM)}. ` +
       `Lowest the clay has had (preconsolidation, h<sub>pc</sub>): ${metres(snap.lowM)}. Model’s running totals ${cite(2)}: ` +
-      `springy (elastic) ${mm(snap.elasticMm).replace('-', '−')}, permanent (inelastic) ${mm(snap.inelasticMm)}.`;
+      `springy (elastic) ${mm(snap.elasticMm).replace('-', '−')}, inelastic (all squeeze below the old low) ${mm(snap.inelasticMm)}.`;
     const nextStatus = phaseText(snap);
     if (nextStatus !== last) status.textContent = last = nextStatus;
     const html = splitHtml();

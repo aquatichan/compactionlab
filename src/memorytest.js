@@ -24,7 +24,8 @@ function lastRate(head, params) {
 const nominal = s => ({ thicknessM: s.thicknessM, elasticStoragePerM: 2e-5, inelasticStoragePerM: 2e-4, tauYears: 2 });
 const dot = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0);
 
-export function runMemoryTrial(seed) {
+/** delayFactor multiplies only the TRUE drainage delay; every method still assumes 2 years. */
+export function runMemoryTrial(seed, delayFactor = 1) {
   const stations = generateSimulatedStations({ ...VALIDATION_CONFIG, seed });
   const rand = mulberry32(seed + 3);
   const gauss = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-12))) * Math.cos(2 * Math.PI * rand());
@@ -33,7 +34,7 @@ export function runMemoryTrial(seed) {
     const head = history(past);
     const truth = lastRate(head, {
       thicknessM: s.thicknessM, elasticStoragePerM: s.trueElasticStoragePerM,
-      inelasticStoragePerM: s.trueInelasticStoragePerM, tauYears: s.trueTauYears,
+      inelasticStoragePerM: s.trueInelasticStoragePerM, tauYears: delayFactor * s.trueTauYears,
     });
     s.observed = s.observedRateMmPerYr = truth + VALIDATION_CONFIG.noiseSigmaMmPerYr * gauss();
     s.withMemory = lastRate(head, nominal(s));
@@ -70,14 +71,17 @@ export function runMemoryTrial(seed) {
     oldLowFormula: s => kb * s.below + ka * s.above,
     neighbour: s => idwPredict(fit, s),
   };
-  return Object.fromEntries(MEMORY_METHODS.map(m => [m, rmse(hidden.map(s => [predict[m](s), s.observed]))]));
+  // Not charted: always guessing the calibration average, a floor for the neighbour guess.
+  const mean = y.reduce((a, b) => a + b, 0) / y.length;
+  predict.average = () => mean;
+  return Object.fromEntries([...MEMORY_METHODS, 'average'].map(m => [m, rmse(hidden.map(s => [predict[m](s), s.observed]))]));
 }
 
-export function runMemoryTest(seeds = MEMORY_SEEDS) {
-  const trials = seeds.map(runMemoryTrial);
+export function runMemoryTest(seeds = MEMORY_SEEDS, delayFactor = 1) {
+  const trials = seeds.map(seed => runMemoryTrial(seed, delayFactor));
   return {
     simulated: true, seeds: seeds.length,
-    methods: Object.fromEntries(MEMORY_METHODS.map(m => {
+    methods: Object.fromEntries([...MEMORY_METHODS, 'average'].map(m => {
       const v = trials.map(t => t[m]);
       return [m, {
         median: percentile(v, 0.5), min: Math.min(...v), max: Math.max(...v),

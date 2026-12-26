@@ -107,7 +107,7 @@ export function proofPage(root, app) {
     const inside = r.observedRateMmPerYr >= lo && r.observedRateMmPerYr <= hi;
     const res = v => `${v - r.observedRateMmPerYr >= 0 ? '+' : ''}${signed(v - r.observedRateMmPerYr)}`;
     detail.innerHTML = `<h2>Station ${r.id}, mm a year</h2><table><tbody>` +
-      `<tr><th scope="row">True value (made up)</th><td class="num">${r.observedRateMmPerYr.toFixed(2)}</td><td></td></tr>` +
+      `<tr><th scope="row">Simulated reading (with noise)</th><td class="num">${r.observedRateMmPerYr.toFixed(2)}</td><td></td></tr>` +
       `<tr><th scope="row">This model</th><td class="num">${r.physicsRateMmPerYr.toFixed(2)}</td><td class="num">${res(r.physicsRateMmPerYr)}</td></tr>` +
       `<tr><th scope="row">Neighbour guess</th><td class="num">${r.idwRateMmPerYr.toFixed(2)}</td><td class="num">${res(r.idwRateMmPerYr)}</td></tr>` +
       `<tr><th scope="row">Likely range (80% interval)</th><td class="num">${lo.toFixed(2)} to ${hi.toFixed(2)}</td><td>${inside ? 'inside' : 'outside'}</td></tr>` +
@@ -132,7 +132,9 @@ export function proofPage(root, app) {
       figure('Typical miss in each of 20 runs, by method', runChart(past)) +
       `<p>The model with memory typically missed by <b>${mm('memory')} mm a year</b>; with memory switched off, ${mm('noMemory')}. ` +
       `Against a simple formula that was also told the old low (${mm('oldLowFormula')}) it won ${past.methods.oldLowFormula.memoryWins} of ${past.seeds} runs, so that race is closer.</p>` +
-      '<p><b>Read with care:</b> the true values come from the model’s own equations. This shows what memory adds in principle, not accuracy on real ground.</p>' }),
+      '<p><b>Read with care:</b> the true values come from the model’s own equations. This shows what memory adds in principle, not accuracy on real ground.</p>' +
+      `<p>Two more limits. Guessing the average of the fitting places scores ${mm('average')}, better than the nearby-station guess, so that row is a weak yardstick. ` +
+      'And the model assumes a 2-year drainage delay: when the true delay is about 8 years the simple formula beats it, and at about 16 years switching memory off does better too.</p>' }),
     h('h2', { class: 'second' }, 'First test: steady pumping, where the past does not matter'),
     h('p', { class: 'intro' }, `${t.config.stationCount} made-up stations: the model learned from ${t.calibrationCount} and was scored on ${t.holdoutCount} it had not seen. ` +
       `They sink ${Math.min(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} to ${Math.max(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} mm a year. ` +
@@ -152,7 +154,7 @@ export function proofPage(root, app) {
       `against ${Math.abs(t.idwBaseline.biasMmPerYr).toFixed(2)} for the neighbour guess.</p>` +
       `<p><b>A one-line formula (water drop × clay thickness) does as well (${t.text.lin}).</b> So the win comes from knowing the pumping ` +
       'and clay thickness. This first test does not check the clay memory; the one above does.</p>' +
-      `<p>The likely range (80% interval) held the true value at ${t.covered} of ${t.holdoutCount} hidden stations, but it was typically ${t.text.width} mm a year wide. ` +
+      `<p>The likely range (80% interval) held the simulated reading at ${t.covered} of ${t.holdoutCount} hidden stations, but it was typically ${t.text.width} mm a year wide. ` +
       'That is wide, so this proves little.</p>' }),
     h('div', { class: 'protocol', html:
       '<details><summary>How the test was run</summary><ul>' +

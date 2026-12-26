@@ -32,3 +32,8 @@ All results are reported, whichever way they fall.
 
 **What it cannot show.** The true values come from the model's own equations, so
 this shows what memory adds in principle, not accuracy on real ground.
+
+## Added after the results (not part of the setup above)
+
+- A baseline that always guesses the calibration average.
+- A sweep that multiplies only the true drainage delay by 2, 4 and 8. Methods still assume 2 years.

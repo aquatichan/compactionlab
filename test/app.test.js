@@ -85,3 +85,11 @@ test('offline and on-palette: nothing from another host, no banned styling', () 
   assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon/.test(code));
   assert.ok(!html.includes('•') && !html.includes('·') && !html.includes('<footer'));
 });
+
+test('memory test limits: a slower true delay than assumed removes the win', () => {
+  const at = f => runMemoryTest(undefined, f).methods;
+  const x1 = at(1), x4 = at(4), x8 = at(8);
+  assert.ok(x1.average.median < x1.neighbour.median);
+  assert.ok(x4.oldLowFormula.median < x4.memory.median);
+  assert.ok(x8.noMemory.median < x8.memory.median);
+});

@@ -48,7 +48,7 @@ export function methodPage(root, app, options = {}) {
     h('h2', {}, 'Where the soil numbers come from'),
     h('div', { html:
       '<table><thead><tr><th scope="col">Setting</th><th scope="col">Value used</th><th scope="col">Basis</th></tr></thead><tbody>' +
-      `<tr><th scope="row">Permanent vs springy squeeze</th><td>10 times</td><td>Low end of the published “10 to over 100 times” ${cite(8)}</td></tr>` +
+      `<tr><th scope="row">Permanent vs springy squeeze</th><td>10 times</td><td>Assumed. Well below the 100 to 1,000 times reported for Houston storage ${cite(8)}</td></tr>` +
       '<tr><th scope="row">Springy storage</th><td>2×10⁻⁵ /m</td><td>Assumed</td></tr>' +
       '<tr><th scope="row">Permanent storage</th><td>2×10⁻⁴ /m</td><td>Assumed</td></tr>' +
       '<tr><th scope="row">Clay thickness</th><td>100 m</td><td>Assumed</td></tr>' +
@@ -58,8 +58,9 @@ export function methodPage(root, app, options = {}) {
     h('h2', {}, 'What was left out'),
     h('ul', {}, LIMITS.map(l => h('li', {}, l))),
     h('p', { html: `The USGS Houston record warns against extrapolating a compaction rate from one extensometer to a neighbouring area ${cite(6)}. ` +
-      `That is the case for a model with memory over interpolation. Groundwater extraction drives subsidence by compacting aquifer systems ${cite(4)}.` }),
+      `Groundwater extraction drives subsidence by compacting aquifer systems ${cite(4)}.` }),
     h('p', { html: `Next step, not in this build: couple the scenario layer to a CSUB-class model ${cite(3)}, and run the held-out test on real rates.` }),
+    h('p', { html: 'Other tools: the Texas <a href="https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-app">SUBSIDE app</a> shows satellite-measured ground movement and a screening risk score. This is not a replacement; it is for seeing why past pumping matters.' }),
     h('h2', {}, 'Who and what built it'),
     h('p', {}, 'AI disclosure: the first version of the model, tests and text was built with Muse. GPT gave concept input on the earth-block picture. ' +
       'Claude Code built this interface, the scenario layer, the added tests and documentation. The method lineage is the author’s earlier TerraGauge Houston subsidence project; this code is new for the event.'),

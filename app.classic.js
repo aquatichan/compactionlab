@@ -421,7 +421,8 @@ function lastRate(head, params) {
 const nominal = s => ({ thicknessM: s.thicknessM, elasticStoragePerM: 2e-5, inelasticStoragePerM: 2e-4, tauYears: 2 });
 const dot = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0);
 
-function runMemoryTrial(seed) {
+/** delayFactor multiplies only the TRUE drainage delay; every method still assumes 2 years. */
+function runMemoryTrial(seed, delayFactor = 1) {
   const stations = generateSimulatedStations({ ...VALIDATION_CONFIG, seed });
   const rand = mulberry32(seed + 3);
   const gauss = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-12))) * Math.cos(2 * Math.PI * rand());
@@ -430,7 +431,7 @@ function runMemoryTrial(seed) {
     const head = history(past);
     const truth = lastRate(head, {
       thicknessM: s.thicknessM, elasticStoragePerM: s.trueElasticStoragePerM,
-      inelasticStoragePerM: s.trueInelasticStoragePerM, tauYears: s.trueTauYears,
+      inelasticStoragePerM: s.trueInelasticStoragePerM, tauYears: delayFactor * s.trueTauYears,
     });
     s.observed = s.observedRateMmPerYr = truth + VALIDATION_CONFIG.noiseSigmaMmPerYr * gauss();
     s.withMemory = lastRate(head, nominal(s));
@@ -467,14 +468,17 @@ function runMemoryTrial(seed) {
     oldLowFormula: s => kb * s.below + ka * s.above,
     neighbour: s => idwPredict(fit, s),
   };
-  return Object.fromEntries(MEMORY_METHODS.map(m => [m, rmse(hidden.map(s => [predict[m](s), s.observed]))]));
+  // Not charted: always guessing the calibration average, a floor for the neighbour guess.
+  const mean = y.reduce((a, b) => a + b, 0) / y.length;
+  predict.average = () => mean;
+  return Object.fromEntries([...MEMORY_METHODS, 'average'].map(m => [m, rmse(hidden.map(s => [predict[m](s), s.observed]))]));
 }
 
-function runMemoryTest(seeds = MEMORY_SEEDS) {
-  const trials = seeds.map(runMemoryTrial);
+function runMemoryTest(seeds = MEMORY_SEEDS, delayFactor = 1) {
+  const trials = seeds.map(seed => runMemoryTrial(seed, delayFactor));
   return {
     simulated: true, seeds: seeds.length,
-    methods: Object.fromEntries(MEMORY_METHODS.map(m => {
+    methods: Object.fromEntries([...MEMORY_METHODS, 'average'].map(m => {
       const v = trials.map(t => t[m]);
       return [m, {
         median: percentile(v, 0.5), min: Math.min(...v), max: Math.max(...v),
@@ -704,7 +708,7 @@ const REFS = [
   { n: 2, text: 'Leake, S.A., and Prudic, D.E., 1991, Documentation of a computer program to simulate aquifer-system compaction using the modular finite-difference ground-water flow model. USGS Techniques of Water-Resources Investigations 06-A2, 68 p.', urls: ['https://doi.org/10.3133/twri06A2', 'https://pubs.usgs.gov/publication/twri06A2'] },
   { n: 3, text: 'Hughes, J.D., Leake, S.A., Galloway, D.L., and White, J.T., 2022, Documentation for the Skeletal Storage, Compaction, and Subsidence (CSUB) Package of MODFLOW 6. USGS Techniques and Methods, book 6, chap. A62, 57 p.', urls: ['https://doi.org/10.3133/tm6A62'] },
   { n: 4, text: 'Galloway, D.L., and Burbey, T.J., 2011, Review: Regional land subsidence accompanying groundwater extraction. Hydrogeology Journal, v. 19, no. 8, p. 1459–1486.', urls: ['https://doi.org/10.1007/s10040-011-0775-5'] },
-  { n: 5, text: 'U.S. Geological Survey Fact Sheet 110-02 (Houston–Galveston Bay subsidence and InSAR).', urls: ['https://pubs.usgs.gov/fs/fs-110-02/Fact%20Sheet%20110-02.htm'] },
+  { n: 5, text: 'Stork, S.V., and Sneed, M., 2002, Houston-Galveston Bay area, Texas, from space: a new tool for mapping land subsidence. USGS Fact Sheet 110-02.', urls: ['https://pubs.usgs.gov/fs/fs-110-02/Fact%20Sheet%20110-02.htm'] },
   { n: 6, text: 'Kasmarek, M.C., Ramage, J.K., and Johnson, M.R., 2016, Water-level altitudes 2016 and water-level changes in the Chicot, Evangeline, and Jasper aquifers and compaction 1973–2015 in the Chicot and Evangeline aquifers, Houston-Galveston region, Texas. USGS Scientific Investigations Map 3365.', urls: ['https://doi.org/10.3133/sim3365', 'https://pubs.usgs.gov/publication/sim3365'] },
   { n: 7, text: 'Shepard, D., 1968, A two-dimensional interpolation function for irregularly-spaced data. Proceedings of the 1968 ACM National Conference, p. 517–524.', urls: ['https://doi.org/10.1145/800186.810616'] },
   { n: 8, text: 'Liu, Y., Li, J., Fang, Z.N., Rashvand, M., and Griffin, T., 2020, The secondary consolidation (creep) due to geohistorical overburden pressure in the Houston-Galveston region, Texas. Proceedings of IAHS, v. 382, p. 315–320.', urls: ['https://piahs.copernicus.org/articles/382/315/2020/'] },
@@ -1592,7 +1596,7 @@ function labPage(root, app, options = {}) {
       return `<h2>The moment it passed the old low: year <span class="num">${c.year.toFixed(1)}</span></h2>` +
         `<div class="splitbar" aria-hidden="true"><span class="el" style="flex:${a / total}"></span><span class="in" style="flex:${b / total}"></span></div>` +
         `<p><b class="num">${a.toFixed(3)} m</b> of water drop before the line: <b class="num">${c.elasticMm.toFixed(2)} mm</b> of springy (elastic) sinking. ` +
-        `<b class="num">${b.toFixed(3)} m</b> after it: <b class="num scar">${c.inelasticMm.toFixed(2)} mm</b> of permanent (inelastic) sinking. ${rule}</p>`;
+        `<b class="num">${b.toFixed(3)} m</b> after it: <b class="num scar">${c.inelasticMm.toFixed(2)} mm</b> of inelastic sinking. ${rule}</p>`;
     }
     if (sc.priorLowM === 0) return `<p>This clay had never been pumped, so it is past the line from the first month. ${rule}</p>`;
     return `<p>In this scenario the pressure in the clay never falls below its old low of ${sc.priorLowM} m, so nothing is permanent. Pump harder or longer to cross it.</p>`;
@@ -1611,7 +1615,7 @@ function labPage(root, app, options = {}) {
       `${snap.permanentMm >= 1 ? ` (${Math.round(permanentFraction(snap) * 100)}%)` : ''}</p>`;
     memory.innerHTML = `Water level (h): ${metres(snap.headM)}. Water pressure inside the clay (h<sub>i</sub>): ${metres(snap.interbedM)}. ` +
       `Lowest the clay has had (preconsolidation, h<sub>pc</sub>): ${metres(snap.lowM)}. Model’s running totals ${cite(2)}: ` +
-      `springy (elastic) ${mm(snap.elasticMm).replace('-', '−')}, permanent (inelastic) ${mm(snap.inelasticMm)}.`;
+      `springy (elastic) ${mm(snap.elasticMm).replace('-', '−')}, inelastic (all squeeze below the old low) ${mm(snap.inelasticMm)}.`;
     const nextStatus = phaseText(snap);
     if (nextStatus !== last) status.textContent = last = nextStatus;
     const html = splitHtml();
@@ -2061,7 +2065,7 @@ function proofPage(root, app) {
     const inside = r.observedRateMmPerYr >= lo && r.observedRateMmPerYr <= hi;
     const res = v => `${v - r.observedRateMmPerYr >= 0 ? '+' : ''}${signed(v - r.observedRateMmPerYr)}`;
     detail.innerHTML = `<h2>Station ${r.id}, mm a year</h2><table><tbody>` +
-      `<tr><th scope="row">True value (made up)</th><td class="num">${r.observedRateMmPerYr.toFixed(2)}</td><td></td></tr>` +
+      `<tr><th scope="row">Simulated reading (with noise)</th><td class="num">${r.observedRateMmPerYr.toFixed(2)}</td><td></td></tr>` +
       `<tr><th scope="row">This model</th><td class="num">${r.physicsRateMmPerYr.toFixed(2)}</td><td class="num">${res(r.physicsRateMmPerYr)}</td></tr>` +
       `<tr><th scope="row">Neighbour guess</th><td class="num">${r.idwRateMmPerYr.toFixed(2)}</td><td class="num">${res(r.idwRateMmPerYr)}</td></tr>` +
       `<tr><th scope="row">Likely range (80% interval)</th><td class="num">${lo.toFixed(2)} to ${hi.toFixed(2)}</td><td>${inside ? 'inside' : 'outside'}</td></tr>` +
@@ -2086,7 +2090,9 @@ function proofPage(root, app) {
       figure('Typical miss in each of 20 runs, by method', runChart(past)) +
       `<p>The model with memory typically missed by <b>${mm('memory')} mm a year</b>; with memory switched off, ${mm('noMemory')}. ` +
       `Against a simple formula that was also told the old low (${mm('oldLowFormula')}) it won ${past.methods.oldLowFormula.memoryWins} of ${past.seeds} runs, so that race is closer.</p>` +
-      '<p><b>Read with care:</b> the true values come from the model’s own equations. This shows what memory adds in principle, not accuracy on real ground.</p>' }),
+      '<p><b>Read with care:</b> the true values come from the model’s own equations. This shows what memory adds in principle, not accuracy on real ground.</p>' +
+      `<p>Two more limits. Guessing the average of the fitting places scores ${mm('average')}, better than the nearby-station guess, so that row is a weak yardstick. ` +
+      'And the model assumes a 2-year drainage delay: when the true delay is about 8 years the simple formula beats it, and at about 16 years switching memory off does better too.</p>' }),
     h('h2', { class: 'second' }, 'First test: steady pumping, where the past does not matter'),
     h('p', { class: 'intro' }, `${t.config.stationCount} made-up stations: the model learned from ${t.calibrationCount} and was scored on ${t.holdoutCount} it had not seen. ` +
       `They sink ${Math.min(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} to ${Math.max(...t.rows.map(r => r.observedRateMmPerYr)).toFixed(0)} mm a year. ` +
@@ -2106,7 +2112,7 @@ function proofPage(root, app) {
       `against ${Math.abs(t.idwBaseline.biasMmPerYr).toFixed(2)} for the neighbour guess.</p>` +
       `<p><b>A one-line formula (water drop × clay thickness) does as well (${t.text.lin}).</b> So the win comes from knowing the pumping ` +
       'and clay thickness. This first test does not check the clay memory; the one above does.</p>' +
-      `<p>The likely range (80% interval) held the true value at ${t.covered} of ${t.holdoutCount} hidden stations, but it was typically ${t.text.width} mm a year wide. ` +
+      `<p>The likely range (80% interval) held the simulated reading at ${t.covered} of ${t.holdoutCount} hidden stations, but it was typically ${t.text.width} mm a year wide. ` +
       'That is wide, so this proves little.</p>' }),
     h('div', { class: 'protocol', html:
       '<details><summary>How the test was run</summary><ul>' +
@@ -2184,7 +2190,7 @@ function methodPage(root, app, options = {}) {
     h('h2', {}, 'Where the soil numbers come from'),
     h('div', { html:
       '<table><thead><tr><th scope="col">Setting</th><th scope="col">Value used</th><th scope="col">Basis</th></tr></thead><tbody>' +
-      `<tr><th scope="row">Permanent vs springy squeeze</th><td>10 times</td><td>Low end of the published “10 to over 100 times” ${cite(8)}</td></tr>` +
+      `<tr><th scope="row">Permanent vs springy squeeze</th><td>10 times</td><td>Assumed. Well below the 100 to 1,000 times reported for Houston storage ${cite(8)}</td></tr>` +
       '<tr><th scope="row">Springy storage</th><td>2×10⁻⁵ /m</td><td>Assumed</td></tr>' +
       '<tr><th scope="row">Permanent storage</th><td>2×10⁻⁴ /m</td><td>Assumed</td></tr>' +
       '<tr><th scope="row">Clay thickness</th><td>100 m</td><td>Assumed</td></tr>' +
@@ -2194,8 +2200,9 @@ function methodPage(root, app, options = {}) {
     h('h2', {}, 'What was left out'),
     h('ul', {}, LIMITS.map(l => h('li', {}, l))),
     h('p', { html: `The USGS Houston record warns against extrapolating a compaction rate from one extensometer to a neighbouring area ${cite(6)}. ` +
-      `That is the case for a model with memory over interpolation. Groundwater extraction drives subsidence by compacting aquifer systems ${cite(4)}.` }),
+      `Groundwater extraction drives subsidence by compacting aquifer systems ${cite(4)}.` }),
     h('p', { html: `Next step, not in this build: couple the scenario layer to a CSUB-class model ${cite(3)}, and run the held-out test on real rates.` }),
+    h('p', { html: 'Other tools: the Texas <a href="https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-app">SUBSIDE app</a> shows satellite-measured ground movement and a screening risk score. This is not a replacement; it is for seeing why past pumping matters.' }),
     h('h2', {}, 'Who and what built it'),
     h('p', {}, 'AI disclosure: the first version of the model, tests and text was built with Muse. GPT gave concept input on the earth-block picture. ' +
       'Claude Code built this interface, the scenario layer, the added tests and documentation. The method lineage is the author’s earlier TerraGauge Houston subsidence project; this code is new for the event.'),
@@ -2274,7 +2281,7 @@ function exportPage(root, app) {
         table(`Results at year ${r.year}, mm`, [
           ['Total sinking', r.total_mm], ['Would come back', r.would_rebound_mm], ['Permanent', r.permanent_mm],
           ['Share that is permanent (0 to 1)', r.permanent_fraction], ['Running total, springy (negative is rebound)', r.model_ledger_elastic_mm],
-          ['Running total, permanent', r.model_ledger_inelastic_mm],
+          ['Running total, squeeze below the old low', r.model_ledger_inelastic_mm],
           ['Total: low / middle / high guess', `${u.total_mm.p10} / ${u.total_mm.p50} / ${u.total_mm.p90}`],
           ['Permanent: low / middle / high guess', `${u.permanent_mm.p10} / ${u.permanent_mm.p50} / ${u.permanent_mm.p90}`],
         ]) +
