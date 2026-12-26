@@ -86,7 +86,7 @@ Run a fit-early, predict-later test on real extensometer and water-level records
 
 ## Attribution and AI tools
 
-The method grew out of my earlier TerraGauge Houston subsidence project; the code here is new for this event. The first version of the model, tests and text was built with Muse. GPT gave concept input on the earth-block picture. Claude Code built the current interface, the scenario layer, the added tests including the memory test and its written setup, the source lookup and this text.
+The method grew out of my earlier TerraGauge Houston subsidence project; the code here is new for this event. The first version of the model, tests and text was built with Muse. GPT gave concept input on the earth-block picture. Claude Code built the current interface, the scenario layer, the added tests including the memory test and its written setup, the source lookup and this text. The voiceover in the video was generated with ElevenLabs.
 
 ## Source code
 
