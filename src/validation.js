@@ -112,6 +112,16 @@ export function bias(pairs) {
   return pairs.reduce((a, [p, o]) => a + (p - o), 0) / pairs.length;
 }
 
+/**
+ * Second baseline, given the same inputs as the physics model:
+ * rate = k * drawdown * thickness, with k fitted on calibration stations only.
+ */
+export function fitLinear(calibration) {
+  const x = s => s.drawdownRateMPerYr * s.thicknessM;
+  return calibration.reduce((a, s) => a + x(s) * s.observedRateMmPerYr, 0) /
+    calibration.reduce((a, s) => a + x(s) ** 2, 0);
+}
+
 /** Run the full calibrate/holdout experiment. Deterministic. */
 export function runValidation(cfg = VALIDATION_CONFIG) {
   const stations = generateSimulatedStations(cfg);
@@ -136,6 +146,7 @@ export function runValidation(cfg = VALIDATION_CONFIG) {
     if (r < bestRmse) { bestRmse = r; bestScale = scale; }
   }
 
+  const k = fitLinear(calibration);
   const rows = holdout.map(s => ({
     id: s.id,
     xKm: s.xKm, yKm: s.yKm,
@@ -144,9 +155,14 @@ export function runValidation(cfg = VALIDATION_CONFIG) {
     observedRateMmPerYr: s.observedRateMmPerYr, // simulated observation
     physicsRateMmPerYr: physicsPredict(s, bestScale),
     idwRateMmPerYr: idwPredict(calibration, s),
+    linearRateMmPerYr: k * s.drawdownRateMPerYr * s.thicknessM,
   }));
   const physPairs = rows.map(r => [r.physicsRateMmPerYr, r.observedRateMmPerYr]);
   const idwPairs = rows.map(r => [r.idwRateMmPerYr, r.observedRateMmPerYr]);
+  const linPairs = rows.map(r => [r.linearRateMmPerYr, r.observedRateMmPerYr]);
+  const physicsCloserCount = rows.filter(r =>
+    Math.abs(r.physicsRateMmPerYr - r.observedRateMmPerYr) <
+    Math.abs(r.idwRateMmPerYr - r.observedRateMmPerYr)).length;
 
   // Ensemble interval coverage on holdout: perturb fitted scale lognormally.
   const randE = mulberry32(cfg.seed + 2);
@@ -172,6 +188,8 @@ export function runValidation(cfg = VALIDATION_CONFIG) {
     calibrationRmseMmPerYr: bestRmse,
     physics: { rmseMmPerYr: rmse(physPairs), maeMmPerYr: mae(physPairs), biasMmPerYr: bias(physPairs) },
     idwBaseline: { rmseMmPerYr: rmse(idwPairs), maeMmPerYr: mae(idwPairs), biasMmPerYr: bias(idwPairs) },
+    linearBaseline: { rmseMmPerYr: rmse(linPairs), maeMmPerYr: mae(linPairs), biasMmPerYr: bias(linPairs) },
+    physicsCloserCount,
     intervalCoverage80: covered / rows.length,
     medianIntervalWidthMmPerYr: percentile(
       rows.map(r => r.interval80MmPerYr[1] - r.interval80MmPerYr[0]), 0.5),

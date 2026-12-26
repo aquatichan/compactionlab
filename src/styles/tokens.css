@@ -1,0 +1,15 @@
+/* One flat palette. Rust is reserved for ground that never comes back. */
+:root {
+  --paper: #efe6d2;
+  --ink: #17130f;
+  --tint: rgb(23 19 15 / .08);
+  --faint: rgb(23 19 15 / .18);
+  --water: #1d5fae;
+  --springy: #a9c8e8;
+  --clay: #c4903f;
+  --scar: #b23a1e;
+  --sage: #8a9a74;
+  --display: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

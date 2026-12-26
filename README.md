@@ -1,106 +1,146 @@
 # CompactionLab
 
-Groundwater-drawdown → aquifer compaction → land subsidence simulator with an
-uncertainty ensemble and held-out validation against a naive interpolation
-baseline. Built for the Computational Science Challenge (Global Innovation
-League), deadline Dec 26, 2026, 2:00am CT. Solo entry, Aaron Qin.
+**Pump too much groundwater and the land sinks for good.** CompactionLab is a simulator of that sinking
+(land subsidence). On a simulated twin, the model's typical miss (RMSE) is 2.35 mm a year against 4.19 for
+guessing from nearby stations, and a one-line formula does as well (2.34).
 
-## Exact-state claims (read first)
+![Start page](screenshots/polished/mission-1440.png)
 
-- **All validation numbers in this repo are from a simulated twin experiment.**
-  40 synthetic stations were generated from known "true" parameters plus
-  1.5 mm/yr observation noise; the model was calibrated on 28 and scored on
-  12 held-out stations. This proves the pipeline, units, and estimator — it
-  does **not** establish accuracy against real Houston observations.
-- **No real station data is used yet.** A verified machine-readable table of
-  Houston GNSS/InSAR subsidence rates was not available at build time.
-  Published context only: Houston–Galveston subsided >10 ft near Pasadena
-  1906–95, mainly from groundwater pumping (USGS Fact Sheet 110-02);
-  Katy / Jersey Village / The Woodlands ~1–2 cm/yr since the 2000s
-  (HoustonNet, via Harris-Galveston Subsidence District); Sentinel-1
-  PS-InSAR 2020–2023 up to 2 cm/yr in NW/E Houston.
-- Scenario outputs are **projections under stated assumptions**, not
-  predictions of record.
-- Physics is a transparent reduced-order implementation of the MODFLOW SUB
-  formulation (USGS OFR 2003-233), not a coupled groundwater-flow model.
+Pump water out of the ground and the ground sinks. Put the water back and only
+part of it returns. CompactionLab is a small offline web app that lets you see
+where that line is, how much is permanent, and how unsure the answer is.
 
-## Measured result (simulated twin, seed 20261222, reproducible)
+**No real Houston station data is used anywhere.**
 
-| Model | Held-out RMSE | MAE | Bias |
-|---|---:|---:|---:|
-| Physics (1 fitted scale = 0.96, truth 1.00) | **2.35 mm/yr** | 1.88 mm/yr | −1.40 mm/yr |
-| Naive IDW interpolation baseline | 4.19 mm/yr | 3.53 mm/yr | −1.23 mm/yr |
+## What has been measured
 
-Physics RMSE is 44% lower on held-out stations. 80% ensemble interval
-coverage: 12/12 held-out stations, at a median interval width of
-12.5 mm/yr (wide — coverage alone is a weak claim). Calibration RMSE
-2.36 mm/yr. Split is a seeded Fisher–Yates shuffle, identical in every
-JS engine, so the live page reproduces these numbers exactly.
-Reproduce: `npm run validate` (prints full JSON) — the web page recomputes
-the same numbers live from the same code.
+All of it is on the simulated twin.
+
+| Fact | Value |
+|---|---|
+| Stations | 40 simulated; 28 calibrate, 12 held out; seed 20261222 |
+| Simulated observation noise | 1.5 mm/yr |
+| Held-out RMSE, physics | **2.35 mm/yr** |
+| Held-out RMSE, naive IDW interpolation [7] | **4.19 mm/yr** (physics 44% lower) |
+| Held-out RMSE, straight line `k × drawdown × thickness` | 2.34 mm/yr |
+| MAE, physics / IDW | 1.88 / 3.53 mm/yr |
+| Bias, physics / IDW | −1.40 / −1.23 mm/yr (physics is worse) |
+| Fitted scale | 0.96 (truth 1.00); calibration stations only; calibration RMSE 2.36 mm/yr |
+| 80% interval | covered 12/12 at a median width of 12.5 mm/yr. That is wide; coverage alone is a weak claim |
+
+**Read the straight-line row.** A one-constant formula with the same inputs does
+as well as the physics model. The win over interpolation comes from knowing the
+pumping and clay thickness. This first test does not check the preconsolidation memory (the memory test below does),
+and the stations come from the same equations as the model.
+
+### Memory test (added after the table above)
+
+Setup written first: `docs/MEMORY_TEST_PROTOCOL.md`. Places are pumped, recover and are pumped again; 20 runs.
+Median RMSE, mm/yr: model with memory 3.7, two-constant formula told the old low 4.3, memory switched off 9.4,
+one-line formula 9.7, nearby-station guess 16.6. The truth comes from the model's own equations.
+
+![Test page](screenshots/polished/proof-1440.png)
 
 ## Run it
 
-No build step, no dependencies, no API keys. Works offline.
-
-```bash
-# tests (Node >= 18)
-node --test            # 12 tests
-
-# web app: any static server, or open via a local server for ES modules
-python3 -m http.server 8000   # then http://localhost:8000
+```sh
+open index.html                  # works straight from disk
+python3 -m http.server 8000      # or serve it, then visit http://localhost:8000
+node --test                      # 12 core model tests, plus tests of the app layer
+npm run validate                 # prints the twin experiment behind the table above
+npm run build                    # after editing src/: rebuilds app.classic.js
 ```
 
-Opening `index.html` as a `file://` URL also works: it loads
-`app.classic.js`, a classic-script bundle of the same source (ES modules
-are CORS-blocked under `file://`).
+No dependencies, no API keys, no network calls.
 
-## Layout
+## Pages
 
-- `src/compaction.js` — pure simulation core (no DOM/IO): elastic/inelastic
-  compaction, preconsolidation-head memory, delayed drainage
-  (dh_i/dt = (h − h_i)/τ, exact per-step update), seeded parameter ensemble.
-- `src/validation.js` — synthetic twin experiment: station generation,
-  calibration/holdout split, IDW baseline, RMSE/MAE/bias/coverage.
-- `index.html` / `app.js` / `styles.css` — scenario explorer + validation
-  panel (computed live). `app.classic.js` is the generated `file://`-safe
-  bundle of `src/*.js` + `app.js` that `index.html` actually loads;
-  `package.json` provides `npm test` / `npm run validate`.
-- `test/compaction.test.js` — 12 tests: limiting cases, units
-  (1 m virgin drawdown at defaults = 20 mm), permanence of inelastic
-  compaction, preconsolidation memory, delayed-drainage lag, ensemble
-  reproducibility, physics-beats-IDW gate.
-- `writeup.md` — submission writeup mapped to the rubric.
+| Route | What it does |
+|---|---|
+| `#/` | Start: earth block with a pump handle. Pull it down and the ground sinks. |
+| `#/lab` | Try it: Pump, release, refill. The preconsolidation crossing is split into elastic and inelastic. |
+| `#/memory` | History: Same water level today, different history, different permanent sinking. |
+| `#/uncertainty` | What if: p10 to p90 ghost layers from 200 seeded parameter draws; refuses impossible soil. |
+| `#/proof` | Test: The twin experiment, recomputed in the page; click a held-out station. |
+| `#/method` | How it works: Equations, limitations, references, AI disclosure; refuses to forecast real Houston. |
+| `#/export` | Report: Scenario report: print or PDF, JSON and CSV. |
+
+Keys: `1` to `7` switch pages; space and arrows drive the current one. **Guided
+tour** walks the demo path by itself; `Esc` leaves it.
+
+## Architecture
+
+```
+src/compaction.js     model core (pure, no DOM)  ─┐
+src/validation.js     twin experiment            ─┤
+                                                  ▼
+src/lib/scenario.js   head histories, starting memory, ensemble
+src/lib/report.js     report, JSON, CSV
+                                                  ▼
+src/store.js          one shared state, saved in localStorage
+                                                  ▼
+src/pages/*.js        mission | lab | memory | uncertainty | proof | method | export
+src/components/*.js   earth block, charts, tour, mark
+                                                  ▼
+scripts/build.mjs  →  app.classic.js  (plain script, so file:// works)
+```
 
 ## Model
 
-Units: head/thickness m, skeletal specific storage 1/m, subsidence mm
-(positive down), time yr. Defaults: b = 100 m, S_se = 2×10⁻⁵ /m,
-S_sv = 2×10⁻⁴ /m, τ = 2 yr (so 0.5 m/yr virgin drawdown ≈ 10 mm/yr
-subsidence, the published Houston order of magnitude).
+Reduced-order, 1-D implementation of the MODFLOW SUB formulation (USGS OFR
+2003-233) [1], with storage split at the previous minimum head [2].
 
-Limitations: 1-D vertical compaction only; no lateral flow, faulting, or
-poroelastic coupling; constant storage per scenario; drawdown is an input,
-not solved from wells; ensemble covers parameter uncertainty only, not
-structural error.
+- Delayed drainage: `dh_i/dt = (h − h_i)/τ`, exact exponential update per step.
+  The single-τ relaxation is our simplification.
+- At or above the old low `h_pc`: `dS = −S_se·b·dh_i`, elastic and recoverable.
+- Below it: `dS = −S_sv·b·dh_i`, inelastic; `h_pc` moves down. A step that
+  crosses is split.
+- Defaults: b = 100 m, S_se = 2×10⁻⁵ /m, S_sv = 2×10⁻⁴ /m, τ = 2 yr.
+  1 m of first-time drawdown is 20 mm.
+- **"Never comes back"** on screen is what would remain after a full refill. The
+  model's inelastic ledger counts all compaction below `h_pc` at `S_sv`, and a
+  tenth of that squeeze still rebounds at default settings.
+- The Lab's "lowest level felt before" sets the starting `h_pc`.
 
-## AI disclosure
+## Limitations
 
-Built with AI assistance (Muse) for code, tests, and drafting, under the
-event's AI-disclosure requirement. Checks applied: unit/limiting-case tests,
-held-out validation vs a naive baseline, seeded reproducibility, and
-exact-state labeling (simulated vs measured) throughout. Method lineage:
-author's prior TerraGauge Houston subsidence work (inspiration only; this
-simulation code is fresh for this event).
+- No creep (secondary consolidation).
+- One dimension. No lateral flow, faulting, differential settling or poroelastic coupling.
+- A single compacting interbed with one τ, not full aquitard diffusion.
+- Water level is an input, not solved from wells or coupled groundwater flow.
+- Constant storage values within a scenario.
+- The ensemble covers parameter uncertainty only, and it is not scored against held-out data.
+  The 12/12 coverage belongs to a separate interval in the twin experiment.
+- Validation is simulated. The USGS record warns against extrapolating compaction
+  rates from one extensometer to a neighbouring area [6].
 
-## Ceiling work (not in this floor)
+## Why it matters (context, not data from this project)
 
-1. Replace/augment the twin experiment with real Houston station rates
-   (HoustonNet GNSS velocities / HGSD extensometers / OPERA DISP-S1 InSAR),
-   hand-curated with per-row citations if no clean download exists;
-   re-run the identical calibration/holdout protocol and report RMSE both
-   ways — including if physics loses.
-2. Spatial map view (station field + deformation contours) and screenshots.
-3. Multi-layer interbed stack with per-layer τ; pumping-well → drawdown
-   (Theis) front end so scenarios start from pumping, not head.
-4. Sensitivity analysis (which parameter drives interval width).
+Extraction of groundwater compacts susceptible aquifer systems; the levers are
+less pumping or more recharge [4]. USGS reports more than 10 ft of subsidence
+near Pasadena, Texas, over 1906–95, and almost 3,200 sq mi down more than 1 ft,
+caused mainly by groundwater pumping [5].
+
+## Next steps
+
+Run the same calibrate-then-hold-out test on real extensometer or GNSS rates [6]
+and publish the RMSE whichever way it falls. Couple the scenario layer to a
+CSUB-class model [3]. Neither is in this build.
+
+## AI disclosure and lineage
+
+The first version of the model, tests and text was built with Muse. GPT gave
+concept input on the earth-block picture. Claude Code built this interface, the
+scenario layer, the added tests and the documentation, and added the
+straight-line baseline to `validation.js`. Method lineage: the author's earlier
+TerraGauge Houston subsidence project; this code is new for the event.
+
+## References
+
+1. Hoffmann, J., Leake, S.A., Galloway, D., and Wilson, A.M., 2003, MODFLOW-2000 ground-water model: user guide to the Subsidence and Aquifer-System Compaction (SUB) Package: USGS Open-File Report 2003-233, 44 p. https://doi.org/10.3133/ofr03233
+2. Leake, S.A., and Prudic, D.E., 1991, Documentation of a computer program to simulate aquifer-system compaction using the modular finite-difference ground-water flow model: USGS TWRI 06-A2, 68 p. https://doi.org/10.3133/twri06A2
+3. Hughes, J.D., Leake, S.A., Galloway, D.L., and White, J.T., 2022, Documentation for the Skeletal Storage, Compaction, and Subsidence (CSUB) Package of MODFLOW 6: USGS Techniques and Methods 6-A62, 57 p. https://doi.org/10.3133/tm6A62
+4. Galloway, D.L., and Burbey, T.J., 2011, Review: Regional land subsidence accompanying groundwater extraction: Hydrogeology Journal 19(8), 1459–1486. https://doi.org/10.1007/s10040-011-0775-5
+5. USGS Fact Sheet 110-02. https://pubs.usgs.gov/fs/fs-110-02/Fact%20Sheet%20110-02.htm
+6. Kasmarek, M.C., Ramage, J.K., and Johnson, M.R., 2016, Water-level altitudes 2016 and water-level changes in the Chicot, Evangeline, and Jasper aquifers and compaction 1973–2015 in the Chicot and Evangeline aquifers, Houston-Galveston region, Texas: USGS Scientific Investigations Map 3365. https://doi.org/10.3133/sim3365
+7. Shepard, D., 1968, A two-dimensional interpolation function for irregularly-spaced data: Proceedings of the 1968 ACM National Conference, 517–524. https://doi.org/10.1145/800186.810616

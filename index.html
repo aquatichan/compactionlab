@@ -1,88 +1,37 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CompactionLab — groundwater drawdown → land subsidence simulator</title>
-<link rel="stylesheet" href="styles.css">
+<title>CompactionLab</title>
+<meta name="description" content="CompactionLab shows when pumping stops being reversible, on a simulated twin with no real Houston data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpolygon%20points%3D%222%2C6%2030%2C6%2030%2C13%202%2C6%22%20fill%3D%22%23b23a1e%22%2F%3E%3Cpolygon%20points%3D%222%2C6%2030%2C13%2030%2C18%202%2C12%22%20fill%3D%22%238a9a74%22%2F%3E%3Cpolygon%20points%3D%222%2C12%2030%2C18%2030%2C23%202%2C19%22%20fill%3D%22%23c4903f%22%2F%3E%3Cpolygon%20points%3D%222%2C19%2030%2C23%2030%2C29%202%2C29%22%20fill%3D%22%231d5fae%22%2F%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="src/styles/tokens.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/pages.css">
+<script defer src="app.classic.js"></script>
 </head>
 <body>
-<header>
-  <h1>CompactionLab</h1>
-  <p class="sub">Groundwater drawdown → aquifer compaction → land subsidence.
-  A reduced-order implementation of the MODFLOW SUB physics (USGS OFR 2003-233):
-  elastic vs inelastic interbed compaction, preconsolidation-head memory, delayed drainage.</p>
-  <p class="banner"><strong>Exact-state label:</strong> every number on this page is
-  <em>simulated</em> — scenario projections under stated assumptions and a synthetic-twin
-  validation. No real Houston station data is used yet (see README “Ceiling work”).
-  Published context: Houston–Galveston subsided &gt;10 ft near Pasadena 1906–95 (USGS);
-  Katy / Jersey Village / The Woodlands have subsided ~1–2 cm/yr since the 2000s (HoustonNet).</p>
-</header>
-
-<main>
-<section class="card" aria-labelledby="ledger-h"><h2 id="ledger-h">Honesty ledger — close the loop in 90 seconds</h2><table><caption>Claim, evidence, abstention, and falsifier — checkable on this page</caption><tbody><tr><th scope="row">Try this</th><td>Push drawdown past the preconsolidation head, then reverse it. Elastic recovery returns; inelastic compaction does not — that asymmetry is the physics.</td></tr><tr><th scope="row">Evidence</th><td>Simulated twin only: physics held-out RMSE 2.35 mm/yr vs naive IDW 4.19 mm/yr; 80% interval covered 12/12 held-out stations at a median width of 12.5 mm/yr.</td></tr><tr><th scope="row">We abstain when</th><td>Asked for a real Houston rate: no real station table is used yet, so this page refuses a prediction of record and labels output a projection.</td></tr><tr><th scope="row">Falsifier</th><td>Run <code>npm run validate</code>. If physics RMSE is not ~44% below IDW on the 12 held-out synthetic stations, the headline claim dies.</td></tr></tbody></table></section>
-
-<section class="card">
-  <h2>Scenario explorer <span class="tag">projection, not prediction</span></h2>
-  <div class="grid">
-    <div class="controls">
-      <label>Drawdown rate <output id="o-draw"></output>
-        <input id="in-draw" type="range" min="0" max="1.5" step="0.05" value="0.5"></label>
-      <label>Pumping duration <output id="o-years"></output>
-        <input id="in-years" type="range" min="1" max="30" step="1" value="20"></label>
-      <label>Recovery rate after pumping <output id="o-rec"></output>
-        <input id="in-rec" type="range" min="0" max="1" step="0.05" value="0.2"></label>
-      <label>Compacting thickness <output id="o-thick"></output>
-        <input id="in-thick" type="range" min="20" max="250" step="5" value="100"></label>
-      <label>Inelastic storage S<sub>sv</sub> <output id="o-ssv"></output>
-        <input id="in-ssv" type="range" min="-4.3" max="-3.3" step="0.05" value="-3.7"></label>
-      <label>Delayed-drainage τ <output id="o-tau"></output>
-        <input id="in-tau" type="range" min="0" max="10" step="0.25" value="2"></label>
-      <div class="readout" id="readout"></div>
-    </div>
-    <div>
-      <canvas id="chart" width="760" height="420" aria-label="Cumulative subsidence chart with uncertainty band"></canvas>
-      <p class="legend"><span class="sw band"></span> ensemble p10–p90 (200 members, parameter uncertainty)
-      <span class="sw line"></span> deterministic run
-      <span class="sw inel"></span> permanent (inelastic) part</p>
-    </div>
+<a class="skip" href="#page">Skip to the page</a>
+<header class="bar">
+  <a class="brand" href="#/"><span id="mark"></span>CompactionLab</a>
+  <nav id="nav" aria-label="Pages">
+    <a href="#/">Start</a>
+    <a href="#/lab">Try it</a>
+    <a href="#/memory">History</a>
+    <a href="#/uncertainty">What if</a>
+    <a href="#/proof">Test</a>
+    <a href="#/method">How it works</a>
+    <a href="#/export">Report</a>
+  </nav>
+  <p class="label">Simulated twin — no real Houston data.</p>
+  <div class="bar-actions">
+    <button id="tour">Guided tour</button>
+    <button id="reset" title="Put every setting back to its starting value">Reset</button>
   </div>
-  <p class="note">Try it: pump hard, then recover. The surface rebounds only by the small
-  elastic part — inelastic compaction below the preconsolidation head is permanent.
-  With large τ, subsidence keeps going for years after pumping stops (delayed drainage).</p>
-</section>
-
-<section class="card">
-  <h2>Validation vs naive baseline <span class="tag">simulated twin experiment</span></h2>
-  <p>40 simulated stations over an 80×80 km field with smooth drawdown/geology fields and
-  1.5 mm/yr observation noise. The physics model’s single scale factor is fitted on
-  28 calibration stations only; both models are scored on the 12 held-out stations.
-  Baseline = inverse-distance-weighted interpolation of observed rates (no physics,
-  cannot answer “what if pumping changes?”). Recomputed live in your browser from the
-  same code the tests run.</p>
-  <div id="validation-summary" class="readout">computing…</div>
-  <div class="tablewrap"><table id="validation-table"></table></div>
-  <p class="note">This validates the pipeline, units, and estimator on data with known truth.
-  It does <strong>not</strong> establish accuracy against real Houston GNSS/InSAR observations —
-  that requires the station table listed as ceiling work in the README.</p>
-</section>
-
-<section class="card">
-  <h2>Model</h2>
-  <ul>
-    <li>Interbed head <em>h<sub>i</sub></em> relaxes toward aquifer head <em>h</em>:
-      d<em>h<sub>i</sub></em>/d<em>t</em> = (<em>h</em> − <em>h<sub>i</sub></em>)/τ (delayed drainage, exact per-step update).</li>
-    <li>Decline above the preconsolidation head <em>h<sub>pc</sub></em> (lowest head reached so far):
-      elastic, dS = −S<sub>se</sub>·b·d<em>h<sub>i</sub></em> — recoverable.</li>
-    <li>Decline below <em>h<sub>pc</sub></em>: inelastic, dS = −S<sub>sv</sub>·b·d<em>h<sub>i</sub></em> with
-      S<sub>sv</sub> ≫ S<sub>se</sub> — permanent; <em>h<sub>pc</sub></em> ratchets down.</li>
-    <li>Recovery is always elastic. Units: head/thickness m, storage 1/m, subsidence mm, time yr.</li>
-  </ul>
-  <p class="note">Limitations: 1-D vertical compaction only; no lateral flow, faulting,
-  or poroelastic coupling; storage coefficients constant per scenario; drawdown is an
-  input, not solved from pumping wells. AI use disclosed in README.</p>
-</section>
-</main>
-<script src="app.classic.js"></script><!-- classic bundle: works opened as file:// too; see app.classic.js header -->
+</header>
+<p id="note" class="note" role="status" hidden></p>
+<main id="page" tabindex="-1"></main>
+<noscript><p class="note">CompactionLab computes everything in your browser, so it needs JavaScript. It is a simulated twin with no real Houston data.</p></noscript>
 </body>
 </html>

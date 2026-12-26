@@ -1,0 +1,84 @@
+/* Mission: the headline is the whole claim. */
+.mission h1 { max-width: 52rem; margin-inline: auto; font-size: clamp(2rem, 4.6vw, 3.4rem); }
+.mission .score { margin-top: 1.25rem; }
+.mission .block { height: clamp(300px, 52vh, 500px); }
+.context { max-width: 44rem; margin: 2rem auto 0; font-size: .92rem; }
+.who, .real { max-width: 44rem; margin: 2rem auto 0; }
+.real { background: var(--tint); padding: .25rem 1.25rem .75rem; }
+.who h2, .real h2, h2.second { margin-top: .75rem; }
+h2.second { text-align: center; margin-top: 3rem; }
+
+/* Lab: the block is shorter so the crossing split fits on the same screen. */
+.lab h1 { margin-bottom: 0; }
+.lab .block { height: clamp(300px, 46vh, 480px); }
+.status { text-align: center; font: 700 1.3rem/1.25 var(--display); min-height: 2.6em; display: grid; place-content: center; margin: .5rem 0; }
+.numbers { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 2.5rem; text-align: center; }
+.numbers .big, .gap .big { display: block; font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
+.numbers .water { color: var(--water); }
+.split { max-width: 40rem; margin: 1.25rem auto; text-align: center; min-height: 4rem; }
+.split h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+.splitbar { display: flex; height: 18px; }
+.split .el { background: var(--water); min-width: 4px; }
+.split .in { background: var(--scar); min-width: 4px; }
+.ledger { font-size: .85rem; text-align: center; }
+.proof-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 2rem; margin-top: 2rem; }
+
+/* Memory */
+.twins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.twins figure { margin: 0; }
+.twins figcaption { font-weight: 700; font-size: 1.15rem; text-align: center; }
+.gap { text-align: center; font: 700 1.25rem/1.3 var(--display); }
+.gap .big { font-family: var(--mono); }
+.cost { text-align: center; max-width: 40rem; margin-inline: auto; }
+@media (max-width: 720px) { .twins { grid-template-columns: 1fr; } }
+
+/* Uncertainty */
+.honesty { max-width: 40rem; margin: 2rem auto 0; }
+
+/* Proof */
+.bars { max-width: 48rem; margin: 0 auto 2rem; }
+.bars p { text-align: center; }
+.bars h2 { font-size: 1.15rem; text-align: center; margin-top: 0; }
+.rmse { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; margin: 1rem 0; }
+.rmse .name { grid-column: 1 / -1; font: 700 1.2rem var(--display); }
+.rmse .track { height: 34px; }
+.rmse .fill { display: block; height: 100%; background: #a89f8d; }
+.rmse.phys .fill { background: var(--ink); }
+.rmse > .num { font-size: clamp(1.8rem, 6vw, 3rem); font-weight: 700; }
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem 2.5rem; align-items: center; }
+.field svg { display: block; width: 100%; max-width: 30rem; margin: 0 auto; }
+.field .held { cursor: pointer; }
+.field .held.on rect { fill: var(--water); stroke: var(--ink); stroke-width: 3; }
+.field .held:focus-visible { outline: none; }
+.field .held:focus-visible circle { stroke: var(--ink); stroke-width: 2; }
+.station h2 { margin-top: 0; }
+.table { margin-top: 2.5rem; }
+.protocol { font-size: .95rem; }
+
+/* Method */
+.model { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem 2.5rem; }
+.model figure { margin: 0; align-self: center; }
+.model svg { display: block; width: 100%; }
+.eq { font-size: 1.1rem; font-weight: 700; margin-bottom: 0; }
+.refs li { overflow-wrap: anywhere; }
+.refs li { margin-bottom: .5rem; }
+
+/* Report */
+.report { margin-top: 2rem; }
+.report header { display: flex; gap: .75rem; align-items: center; }
+.report header svg { width: 48px; height: 48px; flex: none; }
+.report header h2, .report header p { margin: 0; }
+.report .headline { font: 700 1.5rem/1.3 var(--display); }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem 2rem; align-items: start; }
+
+@media print {
+  :root { --paper: #fff; }
+  .bar, .screen-only, .tour, .note, .skip { display: none !important; }
+  main { max-width: none; padding: 0; }
+  body { font-size: 10pt; }
+  .plot { height: 180px; width: 640px; }
+  .tables table, figure { break-inside: avoid; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

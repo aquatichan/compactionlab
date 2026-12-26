@@ -68,34 +68,59 @@ export function simulateCompaction(headM, dtYears, params = DEFAULT_PARAMS) {
   const interbedHeadM = new Array(n).fill(headM[0]);
   const preconsolidationHeadM = new Array(n).fill(headM[0]);
 
-  let hi = headM[0];        // interbed head (m)
-  let hPc = headM[0];       // preconsolidation head (m): lowest hi so far
-  let elastic = 0, inelastic = 0; // cumulative mm
-  const decay = p.tauYears === 0 ? 0 : Math.exp(-dtYears / p.tauYears);
+  const state = createState(headM[0]);
+  const decay = drainageDecay(dtYears, p.tauYears);
 
   for (let i = 1; i < n; i++) {
-    const hiPrev = hi;
-    // Exact update for dh_i/dt = (h - h_i)/tau with h held at headM[i].
-    hi = headM[i] + (hi - headM[i]) * decay;
-    const dhi = hi - hiPrev;
-    if (dhi < 0) {
-      // Decline: split at hPc. Above hPc -> elastic, below -> inelastic.
-      const elasticDrop = Math.max(0, hiPrev - Math.max(hi, hPc));
-      const inelasticDrop = Math.max(0, Math.min(hiPrev, hPc) - hi);
-      elastic += p.elasticStoragePerM * p.thicknessM * elasticDrop * 1000;
-      inelastic += p.inelasticStoragePerM * p.thicknessM * inelasticDrop * 1000;
-      if (hi < hPc) hPc = hi;
-    } else if (dhi > 0) {
-      // Recovery is always elastic (rebound), never recovers inelastic.
-      elastic -= p.elasticStoragePerM * p.thicknessM * dhi * 1000;
-    }
-    subsidenceMm[i] = elastic + inelastic;
-    elasticMm[i] = elastic;
-    inelasticMm[i] = inelastic;
-    interbedHeadM[i] = hi;
-    preconsolidationHeadM[i] = hPc;
+    stepCompaction(state, headM[i], dtYears, p, decay);
+    subsidenceMm[i] = state.elasticMm + state.inelasticMm;
+    elasticMm[i] = state.elasticMm;
+    inelasticMm[i] = state.inelasticMm;
+    interbedHeadM[i] = state.interbedHeadM;
+    preconsolidationHeadM[i] = state.preconsolidationHeadM;
   }
   return { subsidenceMm, elasticMm, inelasticMm, interbedHeadM, preconsolidationHeadM };
+}
+
+/** Model memory at rest at a given head: nothing compacted yet. */
+export function createState(headM) {
+  return {
+    interbedHeadM: headM,         // lags the aquifer head (m)
+    preconsolidationHeadM: headM, // lowest interbed head so far (m)
+    elasticMm: 0,                 // cumulative, recoverable
+    inelasticMm: 0,               // cumulative, permanent
+  };
+}
+
+export function drainageDecay(dtYears, tauYears) {
+  return tauYears === 0 ? 0 : Math.exp(-dtYears / tauYears);
+}
+
+/**
+ * Advance a state by one step with the aquifer head held at headM.
+ * simulateCompaction and the live cross-section both run through here.
+ */
+export function stepCompaction(state, headM, dtYears, params = DEFAULT_PARAMS,
+  decay = drainageDecay(dtYears, params.tauYears)) {
+  const p = params;
+  const hiPrev = state.interbedHeadM;
+  const hPc = state.preconsolidationHeadM;
+  // Exact update for dh_i/dt = (h - h_i)/tau with h held at headM.
+  const hi = headM + (hiPrev - headM) * decay;
+  const dhi = hi - hiPrev;
+  if (dhi < 0) {
+    // Decline: split at hPc. Above hPc -> elastic, below -> inelastic.
+    const elasticDrop = Math.max(0, hiPrev - Math.max(hi, hPc));
+    const inelasticDrop = Math.max(0, Math.min(hiPrev, hPc) - hi);
+    state.elasticMm += p.elasticStoragePerM * p.thicknessM * elasticDrop * 1000;
+    state.inelasticMm += p.inelasticStoragePerM * p.thicknessM * inelasticDrop * 1000;
+    if (hi < hPc) state.preconsolidationHeadM = hi;
+  } else if (dhi > 0) {
+    // Recovery is always elastic (rebound), never recovers inelastic.
+    state.elasticMm -= p.elasticStoragePerM * p.thicknessM * dhi * 1000;
+  }
+  state.interbedHeadM = hi;
+  return state;
 }
 
 /** Head series for a drawdown-then-recovery pumping scenario. */
@@ -122,29 +147,32 @@ export function percentile(values, q) {
 }
 
 /**
- * Parameter-uncertainty ensemble: lognormal perturbations of storage
- * coefficients and thickness, normal perturbation of tau. Seeded.
- * Returns per-step p10/p50/p90 of cumulative subsidence (mm).
+ * Parameter draws for the uncertainty ensemble: lognormal perturbations of
+ * storage coefficients, thickness and tau. Seeded.
  */
-export function ensemble(headM, dtYears, params = DEFAULT_PARAMS, { members = 200, seed = 42 } = {}) {
+export function ensembleMembers(params = DEFAULT_PARAMS, { members = 200, seed = 42 } = {}) {
   const p = { ...DEFAULT_PARAMS, ...params };
   const rand = mulberry32(seed);
   const gauss = () => { // Box-Muller
     const u = Math.max(rand(), 1e-12), v = rand();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
-  const runs = [];
-  for (let m = 0; m < members; m++) {
+  return Array.from({ length: members }, () => {
     const fSse = Math.exp(0.35 * gauss());
     const fSsv = Math.exp(0.45 * gauss());
-    const mp = {
+    return {
       thicknessM: p.thicknessM * Math.exp(0.2 * gauss()),
       elasticStoragePerM: p.elasticStoragePerM * fSse,
       inelasticStoragePerM: Math.max(p.inelasticStoragePerM * fSsv, p.elasticStoragePerM * fSse),
       tauYears: Math.max(0.05, p.tauYears * Math.exp(0.5 * gauss())),
     };
-    runs.push(simulateCompaction(headM, dtYears, mp).subsidenceMm);
-  }
+  });
+}
+
+/** Per-step p10/p50/p90 of cumulative subsidence (mm) over the ensemble. */
+export function ensemble(headM, dtYears, params = DEFAULT_PARAMS, { members = 200, seed = 42 } = {}) {
+  const runs = ensembleMembers(params, { members, seed })
+    .map(mp => simulateCompaction(headM, dtYears, mp).subsidenceMm);
   const n = headM.length;
   const p10 = new Array(n), p50 = new Array(n), p90 = new Array(n);
   for (let i = 0; i < n; i++) {
