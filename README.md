@@ -12,7 +12,7 @@ Pump water out of the ground and the ground sinks. Put the water back and only
 part of it returns. CompactionLab is a small offline web app that lets you see
 where that line is, how much is permanent, and how unsure the answer is.
 
-**No real Houston station data is used anywhere.**
+**The app itself uses no real Houston station data.** A separate offline test on real records is described under "Real Houston test".
 
 ## What has been measured
 
@@ -140,6 +140,18 @@ concept input on the earth-block picture. Claude Code built this interface, the
 scenario layer, the added tests and the documentation, and added the
 straight-line baseline to `validation.js`. Method lineage: the author's earlier
 TerraGauge Houston subsidence project; this code is new for the event.
+
+## Real Houston test
+
+Fits the model to USGS extensometer records up to 2000 and asks it to predict 2001-2023 at 13 sites. With Node installed, from the repository root:
+
+```bash
+node scripts/houston.mjs
+```
+
+It prints the table and writes `data/houston/results.json`. Median miss: model 24.9 mm, assume nothing changes 24.9 mm, continue the old trend 28.6 mm. The rule was written before the data was downloaded: [`docs/REAL_DATA_PROTOCOL.md`](docs/REAL_DATA_PROTOCOL.md).
+
+The data in `data/houston/` is public U.S. Geological Survey material, as downloaded on 2026-12-25: cumulative compaction from Adams and Ramage, 2024 (https://doi.org/10.5066/P9YGUE2V), and water levels from https://api.waterdata.usgs.gov/.
 
 ## References
 

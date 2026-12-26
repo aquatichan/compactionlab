@@ -1,0 +1,33 @@
+Version History for Cumulative Compaction of Subsurface Sediments in the Chicot and Evangeline Aquifers in the Houston-Galveston Region, Texas
+
+Ramage, J.K, and Shah, S.D., 2019, Cumulative compaction of subsurface sediments in the Chicot and Evangeline aquifers in the Houston-Galveston region, Texas: U.S. Geological Survey data release, https://doi.org/10.5066/P9YGUE2V
+
+________________________________________________________
+
+Version 1 posted online May 30, 2019
+________________________________________________________
+
+Version 2.0 revised and reposted online June 17, 2020
+
+Changes in version 2.0
+
+1. Appended data for each extensometer site for 2019. The appended data includes ranges in the Date field from 1/29/2019 to 12/27/2019.
+2. Update aquifer assignments for compaction monitors.
+
+Changes in version 3.0
+
+1. Appended data for each extensometer site for 2020. The appended data includes ranges in the Date field from 1/27/2020 to 12/30/2020.
+2. Included Cinco MUD extensometer data from 1/13/2017 through 12/30/2020.
+3. In TABLE1_CompactionSites.txt - Changed "AQUIFER" field to "COMPACTION_INTERVAL" to reflect the aquifer(s) in which compaction data are being recorded.
+4. In TABLE1_CompactionSites.txt - Added new field "ANCHOR_DEPTH" which indicates the depth interval in which compaction data are being recorded, where the upper extent of the depth interval at each extensometer is land surface.
+
+Changes in version 4.0
+1. Appended data for each extensometer site for 2021. The appended data includes ranges in the Date field from 1/28/2021 to 1/7/2022.
+2. Updated the title of the data release to "Cumulative Compaction (from Site Activation Through 2021) of Subsurface Sediments in the Chicot and Evangeline Aquifers in the Greater Houston Area, Texas.
+
+Changes in version 5.0
+1. Appended data for each extensometer site for 2022. The appended data includes ranges in the Date field from 1/26/2022 to 12/28/2022. Data collected on 11/29/2022 and 12/27/2022 at site 294527095014911 - LJ-65-16-931 (Baytown Deep Extensometer, also known as the Baytown C-2 Extensometer) in table 14 are not being published in this version data release because they require further review.
+2. Updated the file name "TABLE13_Baytown_Shallow.txt" to "TABLE13_BaytownC1_Shallow.txt" and the file name "TABLE14_Baytown_Deep.txt" to "TABLE14_BaytownC2_Deep.txt".
+
+Changes in version 6.0
+1. Appended data for each extensometer site for 2023. The appended data includes ranges in the Date field from 1/23/2023 to 12/29/2023. Data collected for calendar year 2023 at site 294527095014911 - LJ-65-16-931 (Baytown Deep Extensometer, also known as the Baytown C-2 Extensometer) will not be reported this year because of equipment problems that the USGS is currently (2024) working to resolve in order to return this extensometer to operational status.

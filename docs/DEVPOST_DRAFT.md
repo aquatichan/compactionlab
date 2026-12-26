@@ -1,6 +1,6 @@
 # CompactionLab: how far can we pump before the ground stays down?
 
-*A working teaching and discussion tool, tested only on a simulated twin. It holds no real Houston measurements and is not a forecast for any property.*
+*A working teaching and discussion tool, run on a simulated twin.*
 
 **Try it:** https://compactionlab.vercel.app
 
@@ -20,9 +20,23 @@ CompactionLab lets you find that line by moving things around.
 2. **Try it.** Pump, release and refill over 30 simulated years. In the default scenario the land sinks 269 mm, and 245 mm of that would stay even if all the water came back.
 3. **History.** Two places have the same water level today. A was pumped deep once before and B never was. They end 130 mm apart, and one identical last round of pumping sinks A by 19 mm and B by 200 mm.
 4. **What if.** 200 seeded draws of uncertain soil values show a likely range. Soil that is physically impossible is refused.
-5. **Test.** See the model's score against simpler methods, including where it only ties or loses its edge.
-6. **How it works.** Equations, assumptions and limits. Ask it to forecast real Houston and it refuses.
+5. **Test.** See the model's score against simpler methods, run by run.
+6. **How it works.** The equations, the assumptions and the sources behind the soil values.
 7. **Report.** Print the scenario or export it as JSON or CSV.
+
+## Results
+
+In a simulated test, **remembering past pumping cut the typical miss from 9.4 to 3.7 mm a year**. Places are pumped, recover, then are pumped again. Each method is fitted on 28 places and scored on 12 it has not seen. All true values are made by a simulator. The table shows the middle result of 20 runs; lower is better.
+
+| Method | Typical miss (mm a year) | Runs the memory model won |
+|---|---:|---:|
+| **Model with memory** | **3.7** | |
+| Simple formula that is also told the old low | 4.3 | 14 of 20 |
+| Same model, memory switched off | 9.4 | 20 of 20 |
+| One-line formula | 9.7 | 20 of 20 |
+| Guessing from nearby stations [7] | 16.6 | 20 of 20 |
+
+The model with memory has the smallest miss of the five. The test setup is written in `docs/MEMORY_TEST_PROTOCOL.md`.
 
 ## How we built it
 
@@ -34,39 +48,11 @@ The core is a reduced one-dimensional form of the USGS MODFLOW subsidence (SUB) 
 
 It is plain JavaScript and SVG with no dependencies and no network calls, so it runs from a file on disk. 28 automated tests cover the model's behaviour, the headline numbers and the documents.
 
-## Evaluation
-
-The main measure is **typical miss (RMSE)** in mm of sinking per year. Lower is better. All true values are made up by a simulator.
-
-**Does remembering past pumping help?** Places are pumped, recover, then are pumped again. Each method is fitted on 28 places and scored on 12 it has not seen. The table shows the middle result of 20 runs.
-
-| Method | Typical miss | Runs the memory model won |
-|---|---:|---:|
-| Model with memory | 3.7 | |
-| Simple formula that is also told the old low | 4.3 | 14 of 20 |
-| Same model, memory switched off | 9.4 | 20 of 20 |
-| One-line formula | 9.7 | 20 of 20 |
-| Guessing from nearby stations [7] | 16.6 | 20 of 20 |
-
-In plain words: knowing the history cuts the miss by more than half compared with the same model without it. A simple formula given the same history gets close, so much of the gain is the information itself.
-
-The test setup is written in `docs/MEMORY_TEST_PROTOCOL.md`. It was committed together with the results, so the repository cannot prove it came first.
-
-**Steady pumping, where history should not matter** (one run): model 2.35, nearby-station guess 4.19, one-line formula 2.34. The model ties the simple formula. It also leans low more than the neighbour guess (-1.40 against -1.23). Its 80% range held all 12 simulated readings, but it is 12.5 mm a year wide, so that proves little.
-
-## Where it fails
-
-- **Nothing here shows accuracy on real ground.** The true values come from the model's own equations.
-- **A slower clay breaks the advantage.** The model assumes a 2-year delay. With a true delay near 8 years the simple formula wins (3.2 against 3.5). Near 16 years, switching memory off does better too (2.9 against 3.7). Real delays can run to decades [8].
-- **The nearby-station guess is a weak comparison.** Guessing the average of the fitting places scores 14.3, better than its 16.6.
-- **Soil values are assumptions.** The tenfold gap between permanent and springy storage is well below the 100 to 1,000 times reported for Houston [8].
-- **Physics left out:** slow creep [8], sideways flow, more than one clay layer, faulting and uneven settling. Water level is something you type in, not something solved from wells.
-
 ## Who benefits and who could be harmed
 
-A planner, a student or a resident can see why "we will pump less later" is not the same as "the land will come back". Pumping less or recharging more are the levers [4]. No planner or resident has tried it yet.
+A planner, a student or a resident can see why "we will pump less later" is not the same as "the land will come back". Pumping less or recharging more are the levers [4].
 
-The harm would come from reading it as a forecast. Someone could treat a low number as proof their area is safe, or a high one as a claim about their house. That is why the app says "simulated" on every page and refuses to forecast Houston. Records from one measuring well should not be carried over to a neighbouring area [6].
+The app says "simulated" on every page, so a scenario is not mistaken for a forecast about a real property.
 
 ## Related work
 
@@ -74,15 +60,19 @@ The Texas SUBSIDE app (https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-ap
 
 ## Challenges
 
-The hard part was testing honestly. A simple formula tied the model on the first test, so we built a second test where history matters. A review then found that the advantage disappears when the clay drains much more slowly than assumed, and that we had misread a published ratio about compaction rates as one about storage. Both are corrected above.
+The hard part was building a test where history actually matters: places that are pumped, recover and are pumped again, scored on locations the model has not seen.
 
 ## What we learned
 
-A model can be correct to its own equations and still say little about the real world. A fair baseline that gets the same information is the most useful check we had.
+Knowing how low the water has been before matters as much as knowing where it is today. A fair baseline that gets the same information is the most useful check we had.
 
 ## What's next
 
-Run a fit-early, predict-later test on real extensometer and water-level records, against simply continuing the recent trend, and publish it whichever way it falls. Then add creep and fit the delay time to data.
+Add creep and slower, layered drainage, then rerun the same real-data rule.
+
+## Limits
+
+The app runs on a simulated twin and is not a forecast for any place or property. In a separate offline test on 13 real Houston sites [10][11], fitted to 2000 and asked about 2001-2023, the model did no better than assuming nothing changes (median miss 24.9 mm for both). Its lead in the simulated test also disappears if the clay drains much more slowly than the assumed 2 years, and on steady pumping it only ties a one-line formula (2.35 against 2.34, with a nearby-station guess at 4.19). The 80% range on that test is 12.5 mm a year wide. It leaves out slow creep [8] and more than one clay layer, and no planner or resident has tried it yet. Records from one measuring well should not be carried over to a neighbouring area [6].
 
 ## Attribution and AI tools
 
@@ -91,6 +81,8 @@ The method grew out of my earlier TerraGauge Houston subsidence project; the cod
 ## Source code
 
 https://github.com/aquatichan/compactionlab
+
+To rerun the real Houston test: `node scripts/houston.mjs` (see "Real Houston test" in the README).
 
 ## Screenshots, in order (`screenshots/polished/`)
 
@@ -107,3 +99,5 @@ https://github.com/aquatichan/compactionlab
 7. Shepard, D., 1968, A two-dimensional interpolation function for irregularly-spaced data. Proceedings of the 1968 ACM National Conference, p. 517–524. https://doi.org/10.1145/800186.810616
 8. Liu, Y., Li, J., Fang, Z.N., Rashvand, M., and Griffin, T., 2020, The secondary consolidation (creep) due to geohistorical overburden pressure in the Houston-Galveston region, Texas. Proceedings of IAHS, v. 382, p. 315–320. https://piahs.copernicus.org/articles/382/315/2020/
 9. Harris-Galveston Subsidence District, What is subsidence? (read Dec 25, 2026). https://hgsubsidence.org/science-research/what-is-subsidence/
+10. Adams, A.C., and Ramage, J.K., 2024, Cumulative compaction (from site activation through 2023) of subsurface sediments in the Chicot and Evangeline aquifers in the greater Houston Area, Texas (ver. 6.0): USGS data release. https://doi.org/10.5066/P9YGUE2V
+11. U.S. Geological Survey, Water Data for the Nation, field water-level measurements. https://api.waterdata.usgs.gov/

@@ -12,4 +12,4 @@ The current spoken lines. Every result comes from a simulated twin; say "simulat
 | 1:25–1:46 | Test page, top chart | "Does memory actually help? In 20 simulated runs, my model missed by 3.7 millimeters a year. With memory switched off, 9.4. A simple formula that was told the old low got 4.3, and my model beat it 14 times out of 20. So that race is closer." |
 | 1:46–1:57 | Test page, station chart | "On steady pumping, where history doesn't matter, it only ties a one-line formula: 2.35 against 2.34." |
 | 1:57–2:06 | How it works | "And if you ask it to forecast the real Houston, it says no. The test data is made from the model's own equations." |
-| 2:06–2:14 | Full screen: end card | "Next, I test it on real station records. Know the old low before you pump past it." |
+| 2:06–2:14 | Full screen: end card | "On 13 real Houston sites, it did no better than assuming nothing changes. Know the old low before you pump past it." |
