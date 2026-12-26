@@ -1,66 +1,96 @@
-# CompactionLab
+# CompactionLab: how far can we pump before the ground stays down?
 
-## Project description
+*A working teaching and discussion tool, tested only on a simulated twin. It holds no real Houston measurements and is not a forecast for any property.*
 
-Pump too much groundwater and the land sinks for good. CompactionLab is a simulator for anyone deciding how hard to pump: it shows how much of the sinking would come back if the water returned, and how much never will. Everything in it is a simulated twin; it holds no real Houston measurements.
+**Try it:** https://compactionlab.vercel.app
 
 ## Inspiration
 
-In Baytown, near Houston, the Brownwood neighbourhood sank nearly ten feet and was abandoned [9]. Sinking land means damaged homes, roads and pipes, weaker drainage and more flood risk [9]. USGS reports more than 10 feet of subsidence near Pasadena, Texas, over 1906-95, caused mainly by groundwater pumping [5]; pumping less or recharging more are the levers [4]. A map of today's sinking cannot say what happens if pumping changes, or how much would be permanent.
+In Baytown, near Houston, the Brownwood neighbourhood sank nearly ten feet and was abandoned [9]. Sinking land damages homes, roads and pipes, weakens drainage and adds flood risk [9]. USGS reports more than 10 feet of subsidence near Pasadena, Texas, over 1906-95, caused mainly by groundwater pumping [5].
 
-## Who it is for and what it changes (impact)
+The frustrating part is that stopping does not undo it. When groundwater withdrawal was cut in the Houston-Galveston region, permanent compaction slowed from as much as about 40 mm a year in the early 1980s to negligible amounts by 2000 in some areas, land rose back only in places, and about 90% of compaction is permanent [8].
 
-A groundwater planner choosing how far to let water levels fall. The line to watch is the lowest level the clay has had before. Above it, sinking is small and comes back. Below it, most of it stays. It is also for explaining that line to residents. It is a teaching and discussion tool, not a forecast for any property.
+Picture a groundwater planner deciding next year's pumping limit. Their question is simple to say: **how far can water levels fall before the sinking becomes permanent?** The answer depends on something a map of today's water levels does not show: how low the water has been before.
 
-## What is new (innovation)
+## What it does
 
-The hero control is the method itself: drag a pump on a cut block of ground and watch the permanent part turn red. The model remembers past pumping, so two places with the same water level today can behave very differently. It also says no: ask it to forecast real Houston and it refuses.
+CompactionLab lets you find that line by moving things around.
 
-## How it works (technical)
+1. **Start.** Drag a pump handle on a cut block of ground. The water drops, the clay squeezes, and the permanent part turns red.
+2. **Try it.** Pump, release and refill over 30 simulated years. In the default scenario the land sinks 269 mm, and 245 mm of that would stay even if all the water came back.
+3. **History.** Two places have the same water level today. A was pumped deep once before and B never was. They end 130 mm apart, and one identical last round of pumping sinks A by 19 mm and B by 200 mm.
+4. **What if.** 200 seeded draws of uncertain soil values show a likely range. Soil that is physically impossible is refused.
+5. **Test.** See the model's score against simpler methods, including where it only ties or loses its edge.
+6. **How it works.** Equations, assumptions and limits. Ask it to forecast real Houston and it refuses.
+7. **Report.** Print the scenario or export it as JSON or CSV.
 
-A reduced one-dimensional form of the MODFLOW SUB formulation [1]. Squeeze is springy above the previous lowest water level and permanent below it [2]. Pressure inside the clay lags the aquifer by one delay time. It follows the approach of the USGS subsidence packages [1][3]. Plain JavaScript and SVG, no dependencies or network calls, 28 automated tests.
+## How we built it
 
-## Science and maths (accuracy)
+The core is a reduced one-dimensional form of the USGS MODFLOW subsidence (SUB) formulation [1][2], in the same family as the newer CSUB package [3]:
 
-**Does memory help?** Setup written down before the first run (`docs/MEMORY_TEST_PROTOCOL.md`; it was committed together with the results, so the repository cannot show the order): made-up places are pumped, recover and are pumped again. 20 runs, 12 hidden stations each. Typical miss (RMSE, middle of 20 runs), mm a year:
+- Above the lowest water level the clay has had before, squeeze is springy and comes back.
+- Below that level it is mostly permanent, using ten times the storage, and the old low moves down.
+- Pressure inside the clay lags the aquifer by a delay time, set to 2 years.
 
-| Method | Miss | Runs the model with memory won |
+It is plain JavaScript and SVG with no dependencies and no network calls, so it runs from a file on disk. 28 automated tests cover the model's behaviour, the headline numbers and the documents.
+
+## Evaluation
+
+The main measure is **typical miss (RMSE)** in mm of sinking per year. Lower is better. All true values are made up by a simulator.
+
+**Does remembering past pumping help?** Places are pumped, recover, then are pumped again. Each method is fitted on 28 places and scored on 12 it has not seen. The table shows the middle result of 20 runs.
+
+| Method | Typical miss | Runs the memory model won |
 |---|---:|---:|
 | Model with memory | 3.7 | |
-| Simple formula told the old low | 4.3 | 14 of 20 |
+| Simple formula that is also told the old low | 4.3 | 14 of 20 |
 | Same model, memory switched off | 9.4 | 20 of 20 |
 | One-line formula | 9.7 | 20 of 20 |
 | Guessing from nearby stations [7] | 16.6 | 20 of 20 |
 
-**Where it breaks** (checked after the results). The model assumes a 2-year drainage delay. With the true delay near 4 years it still wins (3.0 against 3.6 for the formula told the old low); near 8 years that formula wins (3.2 against 3.5); near 16 years the model with memory switched off does better too (2.9 against 3.7). Guessing the average of the fitting places scores 14.3, better than the nearby-station guess, so that row is a weak yardstick.
+In plain words: knowing the history cuts the miss by more than half compared with the same model without it. A simple formula given the same history gets close, so much of the gain is the information itself.
 
-**Steady pumping only**, one run, 28 stations to fit and 12 hidden: model 2.35, nearby-station guess 4.19, one-line formula 2.34. The model ties the formula here because the past does not matter yet. It also leans low more than the neighbour guess (−1.40 against −1.23), and its 80% range held 12 of 12 simulated readings (true value plus noise) only because it is 12.5 mm a year wide.
+The test setup is written in `docs/MEMORY_TEST_PROTOCOL.md`. It was committed together with the results, so the repository cannot prove it came first.
 
-In both tests the true values come from the model's own equations. They show what memory adds in principle, not accuracy on real ground.
+**Steady pumping, where history should not matter** (one run): model 2.35, nearby-station guess 4.19, one-line formula 2.34. The model ties the simple formula. It also leans low more than the neighbour guess (-1.40 against -1.23). Its 80% range held all 12 simulated readings, but it is 12.5 mm a year wide, so that proves little.
 
-**Against published evidence.** After Houston-Galveston cut groundwater withdrawal, permanent compaction slowed from as much as about 40 mm a year in the early 1980s to negligible amounts by 2000 in some areas, land rose only in places, and about 90% of compaction is permanent [8]. The same study found slow creep that this model leaves out. The model's tenfold gap between permanent and springy storage is an assumption, well below the 100 to 1,000 times reported for Houston [8]. The absolute storage values, 100 m clay thickness and 2-year delay are assumptions.
+## Where it fails
 
-**Other tools.** The Texas SUBSIDE app (https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-app) shows satellite-measured ground movement and a screening risk score. CompactionLab does not replace it; it is for seeing why past pumping matters.
+- **Nothing here shows accuracy on real ground.** The true values come from the model's own equations.
+- **A slower clay breaks the advantage.** The model assumes a 2-year delay. With a true delay near 8 years the simple formula wins (3.2 against 3.5). Near 16 years, switching memory off does better too (2.9 against 3.7). Real delays can run to decades [8].
+- **The nearby-station guess is a weak comparison.** Guessing the average of the fitting places scores 14.3, better than its 16.6.
+- **Soil values are assumptions.** The tenfold gap between permanent and springy storage is well below the 100 to 1,000 times reported for Houston [8].
+- **Physics left out:** slow creep [8], sideways flow, more than one clay layer, faulting and uneven settling. Water level is something you type in, not something solved from wells.
 
-## Presentation
+## Who benefits and who could be harmed
 
-Seven pages in plain words: Start, Try it, History, What if, Test, How it works, Report. A Guided tour plays the whole path.
+A planner, a student or a resident can see why "we will pump less later" is not the same as "the land will come back". Pumping less or recharging more are the levers [4]. No planner or resident has tried it yet.
 
-## Challenges and what comes next
+The harm would come from reading it as a forecast. Someone could treat a low number as proof their area is safe, or a high one as a claim about their house. That is why the app says "simulated" on every page and refuses to forecast Houston. Records from one measuring well should not be carried over to a neighbouring area [6].
 
-The hardest part was being honest about the tests. Next: run the same hold-out test on real station records and publish the result whichever way it falls, then add creep. USGS records warn against carrying a compaction rate from one measuring well to a neighbouring area [6].
+## Related work
 
-## AI disclosure
+The Texas SUBSIDE app (https://ckan.tacc.utexas.edu/dataset/groundwatergo-pod-app) shows satellite-measured ground movement and a screening risk score. CompactionLab does not replace it. It is for seeing why past pumping matters.
 
-The first version of the model, tests and text was built with Muse. GPT gave concept input on the picture of the earth block. Claude Code built the current interface, the added tests including the memory test and its written setup, the source lookup and this draft. The method grew out of my earlier TerraGauge Houston subsidence project; the code here is new for this event.
+## Challenges
 
-## Try it
+The hard part was testing honestly. A simple formula tied the model on the first test, so we built a second test where history matters. A review then found that the advantage disappears when the clay drains much more slowly than assumed, and that we had misread a published ratio about compaction rates as one about storage. Both are corrected above.
 
-Live demo: https://compactionlab.vercel.app
+## What we learned
+
+A model can be correct to its own equations and still say little about the real world. A fair baseline that gets the same information is the most useful check we had.
+
+## What's next
+
+Run a fit-early, predict-later test on real extensometer and water-level records, against simply continuing the recent trend, and publish it whichever way it falls. Then add creep and fit the delay time to data.
+
+## Attribution and AI tools
+
+The method grew out of my earlier TerraGauge Houston subsidence project; the code here is new for this event. The first version of the model, tests and text was built with Muse. GPT gave concept input on the earth-block picture. Claude Code built the current interface, the scenario layer, the added tests including the memory test and its written setup, the source lookup and this text.
 
 ## Source code
 
-github.com/aquatichan/compactionlab
+https://github.com/aquatichan/compactionlab
 
 ## Screenshots, in order (`screenshots/polished/`)
 
