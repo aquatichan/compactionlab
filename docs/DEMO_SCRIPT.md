@@ -1,6 +1,6 @@
 # Demo script (2:14)
 
-The current spoken lines. Say "simulated" whenever a result is quoted.
+The current spoken lines. Every result comes from a simulated twin; say "simulated" when quoting one.
 
 | Time | On screen | Say |
 |---|---|---|
