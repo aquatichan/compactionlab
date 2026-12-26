@@ -1,5 +1,7 @@
 # CompactionLab
 
+**Live demo:** https://compactionlab.vercel.app
+
 **Pump too much groundwater and the land sinks for good.** CompactionLab is a simulator of that sinking
 (land subsidence). On a simulated twin, the model's typical miss (RMSE) is 2.35 mm a year against 4.19 for
 guessing from nearby stations, and a one-line formula does as well (2.34).

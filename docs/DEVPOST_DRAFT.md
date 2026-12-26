@@ -54,6 +54,10 @@ The hardest part was being honest about the tests. Next: run the same hold-out t
 
 The first version of the model, tests and text was built with Muse. GPT gave concept input on the picture of the earth block. Claude Code built the current interface, the added tests including the memory test and its written setup, the source lookup and this draft. The method grew out of my earlier TerraGauge Houston subsidence project; the code here is new for this event.
 
+## Try it
+
+Live demo: https://compactionlab.vercel.app
+
 ## Source code
 
 github.com/aquatichan/compactionlab
